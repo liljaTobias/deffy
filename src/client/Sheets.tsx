@@ -48,9 +48,9 @@ function readNutrition(form: FormData) {
   return { calories: value('calories'), protein: value('protein'), carbs: value('carbs'), fat: value('fat') }
 }
 
-export function MealForm({ editing, date, draft, setDraft, saved, close }: {
+export function MealForm({ editing, date, draft, setDraft, saved, deleting, close }: {
   editing?: Meal, date: string, draft: string, setDraft: (value: string) => void,
-  saved: (meal: Meal) => void, close: () => void
+  saved: (meal: Meal) => void, deleting: boolean, close: () => void
 }) {
   const { t } = useTranslation()
   const [foods, setFoods] = useState<Food[] | undefined>(editing?.items)
@@ -59,7 +59,7 @@ export function MealForm({ editing, date, draft, setDraft, saved, close }: {
   const [estimateError, setEstimateError] = useState('')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
-  const busy = pending || estimating
+  const busy = deleting || pending || estimating
   const describing = !editing && !foods
 
   async function estimate() {
@@ -122,16 +122,18 @@ export function MealForm({ editing, date, draft, setDraft, saved, close }: {
   </Sheet>
 }
 
-export function SettingsForm({ goals, setGoals, username, signOut, close }: {
-  goals: Goals, setGoals: (goals: Goals) => void, username: string, signOut: () => void, close: () => void
+export function SettingsForm({ goals, setGoals, username, signOut, deleting, close }: {
+  goals: Goals, setGoals: (goals: Goals) => void, username: string, signOut: () => void, deleting: boolean, close: () => void
 }) {
   const { t } = useTranslation()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
+  const busy = deleting || pending
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
+    if (busy) return
     const form = new FormData(event.currentTarget)
     const nutrition = readNutrition(form)
     if (Object.entries(nutrition).some(([key, n]) => form.get(key) && n === 0)) {
@@ -153,7 +155,9 @@ export function SettingsForm({ goals, setGoals, username, signOut, close }: {
   }
 
   async function logout() {
+    if (busy) return
     setPending(true)
+    setError('')
     try {
       await api('/auth/logout', 'POST', {})
       signOut()
@@ -161,20 +165,20 @@ export function SettingsForm({ goals, setGoals, username, signOut, close }: {
     finally { setPending(false) }
   }
 
-  return <Sheet title={t('settings.title')} busy={pending} close={close}>
+  return <Sheet title={t('settings.title')} busy={busy} close={close}>
     <div className="grid gap-5">
       <form onSubmit={save} className="grid gap-3">
         <h3 className="font-semibold">{t('settings.goals')}</h3>
         <p className="hint">{t('settings.hint')}</p>
         <NutritionFields values={goals} optional />
         {error === 'positive' && <p role="alert">{t('error.positive')}</p>}
-        <button disabled={pending} className="save">{t('settings.save')}</button>
+        <button disabled={busy} className="save">{t('settings.save')}</button>
       </form>
       <KeySettings />
       <Language persist />
       <div className="flex items-center justify-between gap-3">
         <b className="wrap-anywhere">{username}</b>
-        <button className="secondary shrink-0" disabled={pending} onClick={logout}>{t('auth.logout')}</button>
+        <button className="secondary shrink-0" disabled={busy} onClick={logout}>{t('auth.logout')}</button>
       </div>
     </div>
     {error === 'failed' && <p role="alert">{t('error.failed')}</p>}

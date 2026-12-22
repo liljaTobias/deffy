@@ -109,7 +109,7 @@ export default function Dashboard({ username, initialGoals, signOut }: {
   const date = new Date()
   date.setDate(date.getDate() + offset)
   const key = date.toLocaleDateString('sv-SE')
-  const { meals, retry, update, remove, deleting } = useDay(key)
+  const { meals, failed, retry, update, remove, deleting } = useDay(key)
   const formatted = date.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: offset && date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })
 
   function close() {
@@ -136,7 +136,7 @@ export default function Dashboard({ username, initialGoals, signOut }: {
         <button aria-label={t('settings.title')} onClick={() => setSheet({ mode: 'settings' })}><Settings2 /></button>
       </header>
       <main>
-        {!meals ? (meals === null ? <div role="alert">{t('error.failed')}
+        {!meals ? (failed ? <div role="alert">{t('error.failed')}
           <button className="secondary" onClick={retry}>{t('log.retry')}</button>
         </div> : <p role="status">{t('log.loading')}</p>) : <>
         <Progress meals={meals} goals={goals} configure={() => setSheet({ mode: 'settings' })} />
@@ -156,9 +156,9 @@ export default function Dashboard({ username, initialGoals, signOut }: {
         </>}
       </main>
       {sheet && (sheet.mode === 'settings'
-        ? <SettingsForm goals={goals} setGoals={setGoals} username={username} signOut={signOut} close={close} />
+        ? <SettingsForm goals={goals} setGoals={setGoals} username={username} signOut={signOut} deleting={deleting} close={close} />
         : <MealForm editing={sheet.mode === 'edit' ? sheet.meal : undefined} date={key}
-            draft={draft} setDraft={setDraft} saved={update} close={close} />)}
+            draft={draft} setDraft={setDraft} saved={update} deleting={deleting} close={close} />)}
     </>
   )
 }

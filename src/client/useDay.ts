@@ -39,5 +39,5 @@ export function useDay(date: string) {
   }
 
   const meals = day?.date === date ? day.meals : undefined
-  return { meals, retry: () => setAttempt(n => n + 1), update, remove, deleting }
+  return { meals, failed: meals === null, retry: () => setAttempt(n => n + 1), update, remove, deleting }
 }
