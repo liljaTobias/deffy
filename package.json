@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "tsx src/server/index.ts",
-    "test": "tsx --test src/server/*.test.ts",
+    "test": "tsx --test src/server/*.test.ts src/client/*.test.ts",
     "user:create": "tsx src/server/user.ts create",
     "user:reset-password": "tsx src/server/user.ts reset"
   },
