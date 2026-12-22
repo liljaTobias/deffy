@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T20:31:35.958Z",
+  "title": "Design System: Deffy",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "displayName": "Ivory",
+        "canonical": "#faf8f0",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.007 95)",
+          "oklch(27% 0.014 95)",
+          "oklch(38% 0.020 95)",
+          "oklch(50% 0.025 95)",
+          "oklch(62% 0.025 95)",
+          "oklch(74% 0.020 95)",
+          "oklch(85% 0.014 95)",
+          "oklch(95% 0.006 95)"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink",
+        "canonical": "#292a21",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.007 110)",
+          "oklch(27% 0.014 110)",
+          "oklch(38% 0.020 110)",
+          "oklch(50% 0.025 110)",
+          "oklch(62% 0.025 110)",
+          "oklch(74% 0.020 110)",
+          "oklch(85% 0.014 110)",
+          "oklch(95% 0.006 110)"
+        ]
+      },
+      "muted": {
+        "displayName": "Muted ink",
+        "canonical": "#706c61",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.007 85)",
+          "oklch(27% 0.014 85)",
+          "oklch(38% 0.020 85)",
+          "oklch(50% 0.025 85)",
+          "oklch(62% 0.025 85)",
+          "oklch(74% 0.020 85)",
+          "oklch(85% 0.014 85)",
+          "oklch(95% 0.006 85)"
+        ]
+      },
+      "line": {
+        "displayName": "Paper rule",
+        "canonical": "#e3dfd2",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.007 95)",
+          "oklch(27% 0.014 95)",
+          "oklch(38% 0.020 95)",
+          "oklch(50% 0.025 95)",
+          "oklch(62% 0.025 95)",
+          "oklch(74% 0.020 95)",
+          "oklch(85% 0.014 95)",
+          "oklch(95% 0.006 95)"
+        ]
+      },
+      "clay": {
+        "displayName": "Terracotta",
+        "canonical": "#bc4e2c",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.045 37)",
+          "oklch(27% 0.083 37)",
+          "oklch(38% 0.120 37)",
+          "oklch(50% 0.150 37)",
+          "oklch(62% 0.150 37)",
+          "oklch(74% 0.120 37)",
+          "oklch(85% 0.083 37)",
+          "oklch(95% 0.037 37)"
+        ]
+      },
+      "olive": {
+        "displayName": "Olive",
+        "canonical": "#737e48",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.024 118)",
+          "oklch(27% 0.044 118)",
+          "oklch(38% 0.064 118)",
+          "oklch(50% 0.080 118)",
+          "oklch(62% 0.080 118)",
+          "oklch(74% 0.064 118)",
+          "oklch(85% 0.044 118)",
+          "oklch(95% 0.020 118)"
+        ]
+      },
+      "carbs": {
+        "displayName": "Ochre",
+        "canonical": "#cf9137",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.039 73)",
+          "oklch(27% 0.072 73)",
+          "oklch(38% 0.104 73)",
+          "oklch(50% 0.130 73)",
+          "oklch(62% 0.130 73)",
+          "oklch(74% 0.104 73)",
+          "oklch(85% 0.072 73)",
+          "oklch(95% 0.033 73)"
+        ]
+      },
+      "fat": {
+        "displayName": "Rust",
+        "canonical": "#bc684e",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.033 40)",
+          "oklch(27% 0.061 40)",
+          "oklch(38% 0.088 40)",
+          "oklch(50% 0.110 40)",
+          "oklch(62% 0.110 40)",
+          "oklch(74% 0.088 40)",
+          "oklch(85% 0.061 40)",
+          "oklch(95% 0.028 40)"
+        ]
+      },
+      "white": {
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(27% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(62% 0.000 0)",
+          "oklch(74% 0.000 0)",
+          "oklch(85% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Balance",
+        "purpose": "Calorie balance"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Log and dialog headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows and controls"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "macro",
+        "value": "width .4s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Update macro bars when motion is allowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "360px"
+      },
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "stacked",
+        "value": "940px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Save",
+      "kind": "button",
+      "refersTo": "save",
+      "description": "Confirm a meal.",
+      "html": "<button class=\"ds-save\">Spara</button>",
+      "css": ".ds-save{box-sizing:border-box;font:16px 'Figtree Variable', sans-serif;color:var(--ink,#292a21);min-height:44px;min-width:44px;display:grid;place-items:center;cursor:pointer;border:none;background:var(--clay,#bc4e2c);color:white;border-radius:24px;width:100%;font-weight:650}.ds-save:focus-visible{outline:3px solid var(--clay,#bc4e2c);outline-offset:3px}.ds-save:hover,.ds-save:active{background:#993e24}"
+    },
+    {
+      "name": "Submit",
+      "kind": "button",
+      "refersTo": "submit",
+      "description": "Open meal review.",
+      "html": "<button class=\"ds-submit\" aria-label=\"Lägg till\"><svg width=\"24\" height=\"24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M12 19V5M5 12l7-7 7 7\"/></svg></button>",
+      "css": ".ds-submit{box-sizing:border-box;font:16px 'Figtree Variable', sans-serif;color:var(--ink,#292a21);min-height:44px;min-width:44px;display:grid;place-items:center;cursor:pointer;border:none;background:var(--clay,#bc4e2c);color:white;border-radius:50%;padding:0}.ds-submit:focus-visible{outline:3px solid var(--clay,#bc4e2c);outline-offset:3px}.ds-submit:hover,.ds-submit:active{background:#993e24}"
+    },
+    {
+      "name": "Date",
+      "kind": "nav",
+      "refersTo": "date",
+      "description": "Return to today.",
+      "html": "<button class=\"ds-date\"><span><b>Idag,</b> 12 maj</span></button>",
+      "css": ".ds-date{box-sizing:border-box;font:16px 'Figtree Variable', sans-serif;color:var(--ink,#292a21);min-height:44px;min-width:44px;display:grid;place-items:center;cursor:pointer;border:none;background:var(--clay,#bc4e2c);color:white;border-radius:12px;min-width:190px;background:transparent;color:var(--ink,#292a21);font-size:18px}.ds-date:focus-visible{outline:3px solid var(--clay,#bc4e2c);outline-offset:3px}.ds-date:hover,.ds-date:active{background:#30281309}"
+    },
+    {
+      "name": "Entry field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Review meal details.",
+      "html": "<input class=\"ds-field\" aria-label=\"Mat\" value=\"Äpple\">",
+      "css": ".ds-field{box-sizing:border-box;font:16px 'Figtree Variable', sans-serif;color:var(--ink,#292a21);width:100%;padding:10px;border:1px solid #ccc6b6;border-radius:8px;background:white}.ds-field:focus-visible{outline:3px solid var(--clay,#bc4e2c);outline-offset:3px}.ds-field:hover,.ds-field:active{background:white}"
+    },
+    {
+      "name": "Calorie balance",
+      "kind": "custom",
+      "refersTo": "gauge",
+      "description": "Show energy remaining.",
+      "html": "<div class=\"ds-gauge\"><svg viewBox=\"0 0 360 184\" stroke-width=\"4.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-90 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-87 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-84 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-81 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-78 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-75 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-72 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-69 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-66 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-63 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-60 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-57 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-54 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-51 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-48 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-45 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-42 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-39 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-36 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-33 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-30 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-27 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-24 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-21 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-18 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(-15 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-12 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-9 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-6 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(-3 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(0 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(3 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(6 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(9 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(12 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(15 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(18 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(21 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(24 180 180)\" stroke=\"var(--clay,#bc4e2c)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(27 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(30 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(33 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(36 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(39 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(42 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(45 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(48 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(51 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(54 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(57 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(60 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(63 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(66 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(69 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(72 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(75 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(78 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(81 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(84 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"29\" transform=\"rotate(87 180 180)\" stroke=\"var(--line,#e3dfd2)\"/><line x1=\"180\" x2=\"180\" y1=\"5\" y2=\"38\" transform=\"rotate(90 180 180)\" stroke=\"var(--line,#e3dfd2)\"/></svg><div><strong>820</strong>kcal kvar</div></div>",
+      "css": ".ds-gauge{box-sizing:border-box;font:16px 'Figtree Variable', sans-serif;color:var(--ink,#292a21);position:relative;max-width:360px;container-type:inline-size;text-align:center;font-weight:550}.ds-gauge div{position:absolute;inset:auto 0 0}.ds-gauge strong{display:block;font:520 26cqw/1.1 var(--serif,'Fraunces Variable',Georgia,serif);letter-spacing:-.04em}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Printed nutrition journal",
+    "overview": "The calorie balance leads the page. A semicircle of tick marks frames the number, with the day's meals arranged like entries on ruled paper.\n\nWarm ivory and dark ink keep the page quiet. Terracotta links progress to the action of adding a meal.",
+    "keyCharacteristics": [
+      "Oversized serif numerals",
+      "Compact, labeled macro bars",
+      "Fine rules and generous margins"
+    ],
+    "rules": [],
+    "dos": [
+      "Do keep button targets at least 44px square.",
+      "Do pair each macro bar with its amount and goal in grams."
+    ],
+    "donts": [
+      "Don't wrap each meal in a raised card.",
+      "Don't use decorative gradients or game rewards."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "da0d65ff0be4af38402784b6191b43477c1528447e7cb59a67d15def130443d9"
+  }
+}

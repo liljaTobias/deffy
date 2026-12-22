@@ -1,0 +1,75 @@
+{
+  "day": {
+    "today": "Idag",
+    "previous": "Föregående dag",
+    "next": "Nästa dag",
+    "remaining": "Kalorier kvar",
+    "over": "Kalorier över målet",
+    "consumed": "Ätit",
+    "goal": "Mål",
+    "kcal": "{{value}} kcal",
+    "protein": "Protein",
+    "carbs": "Kolhydrater",
+    "fat": "Fett",
+    "intake": "Kalorier idag",
+    "set": "Ange dagliga mål"
+  },
+  "log": {
+    "title": "Matdagbok",
+    "empty": "Inga måltider än",
+    "entry": "Vad har du ätit?",
+    "add": "Lägg till måltid",
+    "save": "Spara måltid",
+    "calories": "Kalorier (kcal)",
+    "loading": "Hämtar måltider…",
+    "retry": "Försök igen",
+    "edit": "Redigera",
+    "delete": "Ta bort",
+    "confirm": "Ta bort måltiden ”{{name}}”?",
+    "time": "Tid"
+  },
+  "settings": {
+    "title": "Inställningar",
+    "language": "Språk",
+    "close": "Stäng",
+    "goals": "Dagliga mål",
+    "hint": "Lämna tomt för att bara visa hur mycket du har ätit.",
+    "save": "Spara mål"
+  },
+  "auth": {
+    "username": "Användarnamn",
+    "password": "Lösenord",
+    "login": "Logga in",
+    "logout": "Logga ut"
+  },
+  "error": {
+    "invalidLogin": "Fel användarnamn eller lösenord.",
+    "rateLimit": "För många försök. Vänta 15 minuter och försök igen.",
+    "failed": "Något gick fel. Försök igen.",
+    "positive": "Ange ett värde över noll eller lämna fältet tomt."
+  },
+  "ai": {
+    "key": "OpenAI-nyckel",
+    "saved": "Sparad",
+    "replace": "Ersätt nyckel",
+    "store": "Spara nyckel",
+    "removeKey": "Ta bort nyckel",
+    "confirm": "Ta bort din sparade OpenAI-nyckel?",
+    "noSecret": "Servern behöver en giltig DEFFY_SECRET för att spara nycklar.",
+    "invalidKey": "Kontrollera din OpenAI-nyckel och dess behörigheter i Inställningar.",
+    "missingKey": "Lägg till en OpenAI-nyckel i Inställningar för att få en uppskattning.",
+    "limited": "OpenAI har nått en gräns. Kontrollera din kvot eller försök senare.",
+    "timeout": "OpenAI svarade inte i tid. Försök igen.",
+    "estimateFailed": "Kunde inte uppskatta måltiden. Förtydliga beskrivningen och försök igen.",
+    "estimate": "Uppskatta med OpenAI",
+    "loading": "Uppskattar…",
+    "manual": "Du kan också fylla i näringsvärdena själv.",
+    "back": "Tillbaka till manuell inmatning",
+    "title": "AI-uppskattning",
+    "food": "Livsmedel",
+    "portion": "Mängd",
+    "uncertain": "Osäker mängd. Kontrollera portionen.",
+    "remove": "Ta bort {{name}}",
+    "amount": "Ange en mängd över noll, högst 99 999."
+  }
+}

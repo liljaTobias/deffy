@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${DEFFY_PORT:-3000}:3000"
+    environment:
+      DEFFY_SECRET: ${DEFFY_SECRET:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    volumes:
+      - deffy:/data
+    restart: unless-stopped
+volumes:
+  deffy:

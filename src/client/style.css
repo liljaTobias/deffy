@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #faf8f0;
+  --ink: #292a21;
+  --muted: #706c61;
+  --line: #e3dfd2;
+  --clay: #bc4e2c;
+  --olive: #737e48;
+  --serif: 'Fraunces Variable', Georgia, serif;
+  font-family: 'Figtree Variable', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  caret-color: var(--clay);
+  scrollbar-color: var(--muted) var(--paper);
+}
+::selection { background: #f3d0b9 }
+:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px }
+button, summary, select { cursor: pointer }
+button { min-width: 44px; min-height: 44px; border-radius: 50%; display: grid; place-items: center }
+button:hover, summary:hover { background: #30281309 }
+svg { stroke-width: 1.8 }
+b { font-weight: 650 }
+header, main { width: min(1080px, 90%); margin: auto }
+header { height: 100px; border-bottom: 1px solid var(--line); position: relative }
+.brand { font: italic 750 42px/1 var(--serif); letter-spacing: -.04em }
+.brand span { color: var(--clay) }
+nav { position: absolute; left: 50%; transform: translateX(-50%) }
+nav svg { width: 19px }
+.date { display: block; min-width: 190px; border-radius: 12px; font-size: 18px }
+main { display: grid; grid-template-columns: 46% 54%; margin-top: clamp(50px, 9vh, 105px) }
+.progress { padding-right: 14%; border-right: 1px solid var(--line) }
+.gauge { position: relative; max-width: 360px; margin: auto }
+h1 { position: absolute; inset: auto 0 0; text-align: center; font-weight: 550; font-size: 18px }
+strong { display: block; font: 520 clamp(70px, 8vw, 96px)/1.1 var(--serif); letter-spacing: -.04em }
+.totals { margin: 28px 0 40px; font-size: 15px; color: var(--muted) }
+.totals span { padding: 0 16px }
+.totals span + span { border-left: 1px solid #cbc6b6 }
+.totals b { color: var(--ink); margin-left: 4px }
+.macros { display: grid; gap: 23px }
+.macro-label span, time, p, .breakdown { color: var(--muted); font-size: 14px }
+.macro-label b { color: var(--ink); font-size: 16px }
+.track { background: var(--line); margin-top: 8px; border-radius: 6px; height: 7px }
+.track div { height: 100%; background: var(--olive); border-radius: inherit }
+.carbs .track div { background: #cf9137 }
+.fat .track div { background: #bc684e }
+@media (prefers-reduced-motion: no-preference) {
+  .track div { transition: width .4s cubic-bezier(.16,1,.3,1) }
+}
+.journal { padding-left: 12%; min-width: 0 }
+h2 { font: 550 32px/1.3 var(--serif); letter-spacing: -.03em }
+.journal h2 { margin-bottom: 10px }
+details { border-bottom: 1px solid var(--line) }
+summary { display: flex; align-items: center; gap: 16px; padding: 18px 0 }
+summary::-webkit-details-marker { display: none }
+summary > svg { color: var(--muted) }
+details[open] summary > svg { transform: rotate(180deg) }
+.breakdown { padding: 0 0 16px 60px }
+.energy, time, .macros { font-variant-numeric: tabular-nums }
+.energy { font-weight: 550; font-size: 15px }
+.food-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #f4e7ca; color: #966019 }
+.coffee { background: #eee3d7; color: #815531 }
+.salad { background: #e6ead5; color: #586731 }
+.apple { background: #f6e1d5; color: var(--clay) }
+.composer { margin-top: 32px }
+.composer form { padding: 9px 10px 9px 20px; border-radius: 32px; background: #fffefa; border: 1px solid #d5cdbc; color: var(--muted); gap: 14px }
+.composer form:focus-within { border-color: var(--clay) }
+.composer input { flex: 1; min-width: 0; outline: none; color: var(--ink) }
+input::placeholder { color: var(--muted) }
+.composer button, .save { background: var(--clay); color: white }
+.composer button:hover, .save:hover { background: #993e24 }
+dialog { margin: auto; width: min(440px, 100%); background: var(--paper); color: inherit; border-radius: 20px; padding: 24px }
+dialog::backdrop { background: #27261d55 }
+dialog label { display: block; font-size: 14px }
+dialog > div { margin-bottom: 20px }
+dialog input, select { width: 100%; padding: 10px; font-size: 16px; background: white; border-radius: 8px; border: 1px solid #ccc6b6 }
+dialog p { margin-top: 18px }
+.save { border-radius: 24px; font-weight: 650 }
+
+@media (max-width: 940px) {
+  main { display: block; max-width: 540px; margin-top: 32px; padding-bottom: calc(116px + env(safe-area-inset-bottom)) }
+  header { height: 76px }
+  .progress { padding: 0 0 30px; border: 0; border-bottom: 1px solid var(--line) }
+  .gauge { max-width: 310px }
+  .totals { margin: 18px 0 28px }
+  .journal { padding: 24px 0 0 }
+  .composer { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--paper); padding: 10px 5% calc(14px + env(safe-area-inset-bottom)) }
+  .composer form { max-width: 540px; margin: auto }
+  html { scroll-padding-bottom: 108px }
+}
+@media (max-width: 600px) {
+  .brand { font-size: 30px }
+  nav { position: static; transform: none }
+  header { width: 94%; height: 66px }
+  .date { min-width: 0; font-size: 14px }
+  .gauge { width: 78% }
+  h1 { font-size: 15px }
+  strong { font-size: min(17vw, 72px) }
+  .totals { font-size: 14px }
+  .totals span { padding: 0 10px }
+  .macros { grid-template-columns: repeat(3, 1fr); gap: 12px }
+  .macro-label { display: block }
+  .macro-label > b { display: block; font-size: 14px }
+  .track { height: 5px }
+  h2 { font-size: 26px }
+  summary { gap: 10px; padding: 13px 0; font-size: 15px }
+  .energy { font-size: 14px }
+  .food-icon { width: 38px; height: 38px }
+  .breakdown { padding-left: 0 }
+  dialog { margin-bottom: 0; border-radius: 20px 20px 0 0 }
+}
+.gauge { container-type: inline-size }
+strong.four { font-size: 19cqw }
+strong.large { font-size: 13cqw }
+@media (max-width: 360px) {
+  .date { font-size: 13px; line-height: 1.15 }
+  .date b { display: none }
+}
+main.login { display: grid; grid-template-columns: 1fr; gap: 30px; max-width: 340px; margin: max(42px, 16dvh) auto 0; padding-bottom: 30px }
+.login .brand { text-align: center; font-size: 58px; margin-bottom: 12px }
+.login label { font-weight: 550 }
+.login input, .login select { margin-top: 6px; width: 100%; padding: 12px; background: #fffefa; border: 1px solid #ccc6b6; border-radius: 10px }
+.login .save { height: 48px }
+.login > label { border-top: 1px solid var(--line); padding-top: 20px; font-size: 14px; color: var(--muted) }
+button:disabled { opacity: .6; cursor: wait }
+[role=alert] { color: #953719 }
+.secondary { padding: 0 16px; border-radius: 24px; border: 1px solid var(--line) }
+.set-goals { margin: 14px auto 26px; border-radius: 12px; padding: 0 12px; color: var(--clay); font-weight: 600 }
+.breakdown button { border-radius: 8px; padding: 0 8px; font-weight: 600 }
+.edit { color: var(--ink) }
+.delete { color: #953719 }
+dialog .hint { margin: -6px 0 0 }
+.nutrition-fields label { display: flex; flex-direction: column; justify-content: end; min-width: 0 }
+@media (max-width: 410px) {
+  .nutrition-fields { grid-template-columns: 1fr }
+  .nutrition-fields label { flex-direction: row; align-items: center; justify-content: space-between }
+  .nutrition-fields input { width: 42% }
+}
+.key-settings { border-top: 1px solid var(--line); padding-bottom: 10px }
+.key-settings summary { display: list-item; padding: 12px 0; font-weight: 600 }
+.key-settings summary span { color: #586731; float: right; font-size: 14px }
+.key-settings .delete { border-radius: 12px; margin: 4px auto 0; padding: 0 12px }
+.estimate { color: var(--clay); border-color: currentColor; font-weight: 600 }
+.food-editor { border-top: 1px solid var(--line); padding-top: 14px; min-width: 0 }
+.food-editor p { margin: 4px 0; color: #90522f }
+.food-editor input { min-width: 0 }
+.food-editor .portion, .review-total { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.food-editor .portion { margin: 10px 0 }
+.portion input { width: 46% }
+.food-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.food-values label { display: grid; align-content: end }

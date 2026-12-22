@@ -1,0 +1,75 @@
+{
+  "day": {
+    "today": "Today",
+    "previous": "Previous day",
+    "next": "Next day",
+    "remaining": "Calories remaining",
+    "over": "Calories over goal",
+    "consumed": "Eaten",
+    "goal": "Goal",
+    "kcal": "{{value}} kcal",
+    "protein": "Protein",
+    "carbs": "Carbohydrates",
+    "fat": "Fat",
+    "intake": "Calories eaten",
+    "set": "Set daily goals"
+  },
+  "log": {
+    "title": "Food diary",
+    "empty": "No meals yet",
+    "entry": "What have you eaten?",
+    "add": "Add meal",
+    "save": "Save meal",
+    "calories": "Calories (kcal)",
+    "loading": "Loading meals…",
+    "retry": "Try again",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Delete “{{name}}”?",
+    "time": "Time"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "close": "Close",
+    "goals": "Daily goals",
+    "hint": "Leave a field blank to show only what you’ve eaten.",
+    "save": "Save goals"
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "login": "Sign in",
+    "logout": "Sign out"
+  },
+  "error": {
+    "invalidLogin": "Incorrect username or password.",
+    "rateLimit": "Too many attempts. Try again in 15 minutes.",
+    "failed": "Something went wrong. Please try again.",
+    "positive": "Enter a value above zero or leave the field blank."
+  },
+  "ai": {
+    "key": "OpenAI API key",
+    "saved": "Saved",
+    "replace": "Replace key",
+    "store": "Save key",
+    "removeKey": "Remove key",
+    "confirm": "Remove your saved OpenAI key?",
+    "noSecret": "The server needs a valid DEFFY_SECRET to save keys.",
+    "invalidKey": "Check your OpenAI key and its permissions in Settings.",
+    "missingKey": "Add an OpenAI key in Settings to get an estimate.",
+    "limited": "OpenAI limit reached. Check your quota or try later.",
+    "timeout": "OpenAI took too long to respond. Try again.",
+    "estimateFailed": "Could not estimate this meal. Add more detail and try again.",
+    "estimate": "Estimate with OpenAI",
+    "loading": "Estimating…",
+    "manual": "You can also enter the nutrition values manually.",
+    "back": "Back to manual entry",
+    "title": "AI estimate",
+    "food": "Food",
+    "portion": "Amount",
+    "uncertain": "Uncertain amount. Check this portion.",
+    "remove": "Remove {{name}}",
+    "amount": "Enter a positive amount up to 99,999."
+  }
+}
