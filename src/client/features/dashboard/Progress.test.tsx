@@ -37,7 +37,10 @@ const checkMacro = (label: string, amount: string, width?: string) => {
   const row = screen.getByText(label).parentElement
   assert.ok(row)
   assert.equal(row.querySelector('span')?.textContent, amount)
-  assert.equal(row.nextElementSibling?.querySelector('div')?.style.width, width)
+  const track = row.nextElementSibling
+  if (width === undefined) return assert.equal(track, null)
+  assert.ok(track)
+  assert.equal(track.querySelector('div')?.style.width, width)
 }
 
 for (const [locale, { day }] of Object.entries({ 'sv-SE': sv, 'en-GB': en })) {
