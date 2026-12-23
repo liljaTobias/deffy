@@ -12,8 +12,7 @@ import { useEstimate } from './useEstimate'
 import type { Meal } from '../../../shared/model'
 import type { FormEvent } from 'react'
 
-type MealFormProps = {
-  editing?: Meal
+type MealFormProps = ({ mode: 'add'; meal?: never } | { mode: 'edit' | 'repeat'; meal: Meal }) & {
   date: string
   draft: string
   onDraftChange: (value: string) => void
@@ -23,7 +22,8 @@ type MealFormProps = {
 }
 
 export const MealForm = ({
-  editing,
+  mode,
+  meal: initialMeal,
   date,
   draft,
   onDraftChange,
@@ -32,13 +32,15 @@ export const MealForm = ({
   onClose,
 }: MealFormProps) => {
   const { t } = useTranslation()
-  const [time] = useState(() => editing?.time ?? new Date().toTimeString().slice(0, 5))
+  const [time] = useState(() =>
+    mode === 'edit' ? initialMeal.time : new Date().toTimeString().slice(0, 5),
+  )
   const { foods, setFoods, title, setTitle, isEstimating, estimateError, estimate } =
-    useEstimate(editing)
+    useEstimate(initialMeal)
   const [isPending, setPending] = useState(false)
   const [hasFailed, setFailed] = useState(false)
   const isBusy = isDeleting || isPending || isEstimating
-  const isDescribing = !editing && !foods
+  const isDescribing = mode === 'add' && !foods
 
   const estimateLabel = estimateError ? 'log.retry' : 'ai.estimate'
   const handleEstimate = () => {
@@ -60,11 +62,16 @@ export const MealForm = ({
     setPending(true)
     setFailed(false)
     try {
-      const meal = editing
-        ? await api<Meal>('/meals/' + editing.id, 'PATCH', data)
-        : await api<Meal>('/meals', 'POST', { ...data, source: foods ? 'ai' : 'manual' })
+      const addedSource = foods ? 'ai' : 'manual'
+      const meal =
+        mode === 'edit'
+          ? await api<Meal>('/meals/' + initialMeal.id, 'PATCH', data)
+          : await api<Meal>('/meals', 'POST', {
+              ...data,
+              source: mode === 'repeat' ? 'repeat' : addedSource,
+            })
       onSave(meal)
-      if (!editing) {
+      if (mode === 'add') {
         onDraftChange('')
       }
       onClose()
@@ -76,7 +83,7 @@ export const MealForm = ({
   }
 
   return (
-    <Sheet title={t(editing ? 'log.edit' : 'log.add')} isBusy={isBusy} onClose={onClose}>
+    <Sheet title={t('log.' + mode)} isBusy={isBusy} onClose={onClose}>
       <form onSubmit={handleSave} className="grid gap-4">
         <input
           required
@@ -111,10 +118,10 @@ export const MealForm = ({
           <input type="time" required name="time" defaultValue={time} />
         </label>
         <fieldset hidden={!!foods} disabled={!!foods || isEstimating} className="grid gap-4">
-          <NutritionFields values={editing} />
+          <NutritionFields values={initialMeal} />
         </fieldset>
         {foods && <Review foods={foods} onChange={setFoods} />}
-        {!editing && foods && (
+        {mode === 'add' && foods && (
           <button
             type="button"
             className="secondary"

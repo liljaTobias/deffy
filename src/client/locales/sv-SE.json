@@ -15,6 +15,9 @@
     "set": "Ange dagliga mål"
   },
   "log": {
+    "repeat": "Upprepa måltid",
+    "recent": "Senaste måltider",
+    "noRecent": "Inga måltider att upprepa än",
     "title": "Matdagbok",
     "empty": "Inga måltider än",
     "entry": "Vad har du ätit?",

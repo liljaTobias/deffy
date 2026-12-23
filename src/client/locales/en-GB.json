@@ -15,6 +15,9 @@
     "set": "Set daily goals"
   },
   "log": {
+    "repeat": "Repeat meal",
+    "recent": "Recent meals",
+    "noRecent": "No meals to repeat yet",
     "title": "Food diary",
     "empty": "No meals yet",
     "entry": "What have you eaten?",

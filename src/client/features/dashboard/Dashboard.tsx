@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { MealForm } from '@/features/meals/MealForm'
 import { MealRow } from '@/features/meals/MealRow'
+import { RecentMeals } from '@/features/meals/RecentMeals'
 import { SettingsForm } from '@/features/settings/SettingsForm'
 
 import { Progress } from './Progress'
@@ -11,7 +12,11 @@ import { useDay } from './useDay'
 
 import type { Goals, Meal } from '../../../shared/model'
 
-type Sheet = { mode: 'add' } | { mode: 'edit'; meal: Meal } | { mode: 'settings' }
+type Sheet =
+  | { mode: 'add' }
+  | { mode: 'recent' }
+  | { mode: 'edit' | 'repeat'; meal: Meal }
+  | { mode: 'settings' }
 
 type DashboardProps = {
   username: string
@@ -94,7 +99,15 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
               onConfigure={() => setSheet({ mode: 'settings' })}
             />
             <section className="min-w-0 pl-[12%] stacked:pt-6 stacked:pl-0">
-              <h2 className="mb-2.5">{t('log.title')}</h2>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <h2>{t('log.title')}</h2>
+                <button
+                  className="secondary text-sm font-semibold"
+                  onClick={() => setSheet({ mode: 'recent' })}
+                >
+                  {t('log.repeat')}
+                </button>
+              </div>
               {meals.length === 0 && <p className="py-8">{t('log.empty')}</p>}
               {meals.map(meal => (
                 <MealRow
@@ -132,27 +145,30 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
           </>
         )}
       </main>
-      {sheet &&
-        (sheet.mode === 'settings' ? (
-          <SettingsForm
-            goals={goals}
-            onGoalsChange={setGoals}
-            username={username}
-            onSignOut={onSignOut}
-            isDeleting={isDeleting}
-            onClose={handleClose}
-          />
-        ) : (
-          <MealForm
-            editing={sheet.mode === 'edit' ? sheet.meal : undefined}
-            date={date}
-            draft={draft}
-            onDraftChange={setDraft}
-            onSave={update}
-            isDeleting={isDeleting}
-            onClose={handleClose}
-          />
-        ))}
+      {sheet?.mode === 'recent' && (
+        <RecentMeals onSelect={meal => setSheet({ mode: 'repeat', meal })} onClose={handleClose} />
+      )}
+      {sheet?.mode === 'settings' && (
+        <SettingsForm
+          goals={goals}
+          onGoalsChange={setGoals}
+          username={username}
+          onSignOut={onSignOut}
+          isDeleting={isDeleting}
+          onClose={handleClose}
+        />
+      )}
+      {sheet && sheet.mode !== 'settings' && sheet.mode !== 'recent' && (
+        <MealForm
+          {...sheet}
+          date={date}
+          draft={draft}
+          onDraftChange={setDraft}
+          onSave={update}
+          isDeleting={isDeleting}
+          onClose={handleClose}
+        />
+      )}
     </>
   )
 }
