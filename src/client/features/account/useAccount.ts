@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { getI18n } from 'react-i18next'
 
 import { api } from '@/api'
 
@@ -7,7 +7,7 @@ import type { Account } from '../../../shared/model'
 import type { FormEvent } from 'react'
 
 export const useAccount = () => {
-  const { i18n } = useTranslation()
+  const i18n = getI18n()
   const [account, setAccount] = useState<Account>()
   const [isBusy, setBusy] = useState(true)
   const [error, setError] = useState<'invalidLogin' | 'rateLimit' | 'failed'>()
