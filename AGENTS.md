@@ -1,5 +1,9 @@
 ## Agent skills
 
+### Git workflow
+
+Before editing for a direct request, GitHub issue, or PR follow-up, follow `docs/agents/git-workflow.md`. Work in a task worktree, get independent review before each push, and open or update a PR to `main` for the user to merge.
+
 ### Coding defaults
 
 - Use `ponytail:ponytail` in full mode for all coding tasks, including reviews.
