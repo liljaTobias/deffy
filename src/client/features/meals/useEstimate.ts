@@ -4,7 +4,7 @@ import { api } from '@/api'
 
 import type { Food, Meal } from '../../../shared/model'
 
-const ESTIMATE_ERRORS = ['noSecret', 'missingKey', 'invalidKey', 'timeout', 'limited'] as const
+const ESTIMATE_ERRORS = ['unavailable', 'timeout', 'limited'] as const
 
 export const useEstimate = (editing?: Meal) => {
   const [foods, setFoods] = useState<Food[] | undefined>(editing?.items)

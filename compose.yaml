@@ -4,8 +4,8 @@ services:
     ports:
       - "127.0.0.1:${DEFFY_PORT:-3000}:3000"
     environment:
-      DEFFY_SECRET: ${DEFFY_SECRET:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
     volumes:
       - deffy:/data

@@ -27,7 +27,6 @@
     "express-rate-limit": "^8.7.6",
     "i18next": "^26.7.2",
     "lucide-react": "^0.577.0",
-    "openai": "^7.81.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-i18next": "^17.1.13",
