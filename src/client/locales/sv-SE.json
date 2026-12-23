@@ -56,7 +56,7 @@
     "limited": "Gemini har nått en gräns. Försök igen senare.",
     "timeout": "Gemini svarade inte i tid. Försök igen.",
     "estimateFailed": "Kunde inte uppskatta måltiden. Förtydliga beskrivningen och försök igen.",
-    "estimate": "Uppskatta med Gemini",
+    "estimate": "Uppskatta med AI",
     "loading": "Uppskattar…",
     "manual": "Du kan också fylla i näringsvärdena själv.",
     "back": "Tillbaka till manuell inmatning",
