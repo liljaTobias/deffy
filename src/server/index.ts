@@ -6,7 +6,7 @@ import { openDatabase } from './db'
 
 if (existsSync('.env')) {
   const env = parseEnv(readFileSync('.env', 'utf8'))
-  for (const name of ['DEFFY_SECRET', 'OPENAI_MODEL']) {
+  for (const name of ['GEMINI_API_KEY', 'GEMINI_MODEL']) {
     if (env[name]) {
       process.env[name] ??= env[name]
     }

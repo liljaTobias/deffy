@@ -14,19 +14,13 @@ npm run dev
 
 Open [the dashboard](http://localhost:5173). Vite proxies API requests to Express on port 3000. The database lives at `data/deffy.sqlite`. Run `npm test` for the API integration test and `npm run build` for type checks and a production client build. Use `npm start` after building to serve both client and API on port 3000.
 
-## Optional OpenAI estimates
+## Optional Gemini estimates
 
-Set `DEFFY_SECRET` once in the project's ignored `.env` file before starting the server or Docker Compose. Use a random 32-byte value encoded as 64 hex characters. To generate a line for a new file, run
+Set `GEMINI_API_KEY` in the project's ignored `.env` file or server environment and restart the server or recreate the Docker container. All accounts share this key and its quota. Manual logging works without it. Set `GEMINI_MODEL` to override the default `gemini-3.1-flash-lite`.
 
-```sh
-node -e "console.log('DEFFY_SECRET=' + require('node:crypto').randomBytes(32).toString('hex'))"
-```
+Choose **Estimate with Gemini** to send the description and estimation instructions to Google. Check [Gemini pricing and data use](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) before enabling estimates. Paid projects may incur charges. Review portions and nutrition before saving. Editing a saved meal recalculates totals locally.
 
-Keep a private backup of this secret separate from the database. Changing or losing it requires re-entering saved API keys. Manual logging works without it. Set `OPENAI_MODEL` to override the default `gpt-5.4-mini`. Restart after changing configuration.
-
-In Settings, expand **OpenAI API key** and save your own key. Each account can replace or remove its key. Deffy encrypts stored keys with AES-256-GCM. Saving a key checks its format. The first estimate checks it with OpenAI.
-
-Enter a description, open the meal sheet and choose **Estimate with OpenAI**. This sends the description and estimation instructions to OpenAI using the account's API key and may incur charges. Check the portions and nutrition, then save the meal. Editing a saved meal recalculates totals locally.
+On upgrade, Deffy stops using personal OpenAI keys. Existing encrypted entries remain in the database. Revoke unused keys with OpenAI.
 
 ## Docker
 

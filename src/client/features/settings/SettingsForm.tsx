@@ -6,7 +6,6 @@ import { Sheet } from '@/components/Sheet'
 import { NutritionFields } from '@/features/nutrition/NutritionFields'
 import { readNutrition } from '@/features/nutrition/readNutrition'
 
-import { KeySettings } from './KeySettings'
 import { Language } from './Language'
 
 import type { Goals } from '../../../shared/model'
@@ -89,7 +88,6 @@ export const SettingsForm = ({
             {t('settings.save')}
           </button>
         </form>
-        <KeySettings />
         <Language shouldPersist />
         <div className="flex items-center justify-between gap-3">
           <b className="wrap-anywhere">{username}</b>

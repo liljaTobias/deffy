@@ -38,12 +38,6 @@ export const MEALS = sqliteTable('meals', {
   time: text().notNull(),
   source: text({ enum: MEAL_SOURCES }),
 })
-export const API_KEYS = sqliteTable('api_keys', {
-  userId: integer()
-    .primaryKey()
-    .references(() => USERS.id, { onDelete: 'cascade' }),
-  encrypted: text().notNull(),
-})
 export const ITEMS = sqliteTable('meal_items', {
   id: integer().primaryKey(),
   mealId: integer()

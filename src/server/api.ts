@@ -17,7 +17,7 @@ import type { ErrorRequestHandler } from 'express'
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
-export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes(db)) => {
+export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes()) => {
   const account = ({ id, username, locale }: { id: number; username: string; locale: string }) => {
     const targets = db
       .select({

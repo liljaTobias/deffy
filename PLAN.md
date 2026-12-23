@@ -2,7 +2,7 @@
 
 ## Summary
 
-Build a small, self-hosted web app that makes logging food as easy as describing what you ate. Deffy estimates nutrition using OpenAI, lets you review the result and tracks your daily progress.
+Build a small, self-hosted web app that makes logging food as easy as describing what you ate. Deffy estimates nutrition using Gemini, lets you review the result and tracks your daily progress.
 
 The first version supports independent user accounts, runs in a single Docker container and prioritizes speed, simplicity and a distinctive mobile-first interface. The initial audience is one or two people.
 
@@ -19,12 +19,12 @@ The main screen contains everything needed for everyday use.
 - **Quick entry** — A persistent, thumb-accessible text input for describing food.
 - **Date navigation** — Easily move between days, inspect history and log forgotten meals.
 - **Repeat meals** — Reuse previous entries without making another AI request.
-- **Settings** — Manage daily targets, language, OpenAI API key and account preferences.
+- **Settings** — Manage daily targets, language and account preferences.
 
 ### Logging flow
 
 1. Type something like *“Två stekta ägg, en skiva surdegsbröd med smör och en kaffe med mjölk.”*
-2. OpenAI returns individual food items, estimated portions, calories and macros.
+2. Gemini returns individual food items, estimated portions, calories and macros.
 3. An inline preview displays the estimated breakdown. Adjust portions, remove items or override nutritional values.
 4. Tap **Spara måltid** to update the daily totals immediately.
 
@@ -54,7 +54,7 @@ Avoid excessive cards, decorative gradients, gamification and dashboard clutter.
 | Backend | Node.js, Express, TypeScript |
 | Database | SQLite with Drizzle ORM |
 | Validation | Zod |
-| AI | Official OpenAI SDK |
+| AI | Gemini REST API |
 | Testing | Jest, React Testing Library, Supertest |
 | Deployment | Docker and Docker Compose |
 
@@ -100,7 +100,6 @@ AI input accepts both languages regardless of the interface language. Generated 
 | `users` | Username, password hash, locale and account settings |
 | `sessions` | Authenticated sessions and expiration |
 | `nutrition_goals` | Optional daily calorie and macro targets per user |
-| `api_keys` | Encrypted OpenAI key per user |
 | `meals` | Owner, description, local date, time and entry source |
 | `meal_items` | Food name, portion, calories and macronutrients |
 
@@ -124,21 +123,20 @@ Keep the API small and resource-oriented.
 | `PATCH /api/meals/:id` | Edit a meal |
 | `DELETE /api/meals/:id` | Delete a meal |
 | `GET/PUT /api/settings` | Read or update goals, locale and preferences |
-| `PUT/DELETE /api/settings/api-key` | Replace or remove the OpenAI key |
 | `GET /api/health` | Container health check |
 
 Every private operation derives ownership from the authenticated session.
 
 ### AI integration
 
-- Use the OpenAI Responses API with structured outputs and `gpt-5.4-mini` as the configurable default.
+- Use the Gemini generateContent API with structured outputs and `gemini-3.1-flash-lite` as the configurable default.
 - Estimate each food item individually, including assumed portions and nutritional values.
 - Support Swedish and English natural language, metric measurements and common Swedish serving sizes.
 - Recognize expressions such as *en näve*, *en skiva*, *en matsked* and *2 dl*.
 - Validate responses using Zod and calculate totals locally.
 - Recalculate nutrition proportionally when users adjust portion quantities.
 - Clearly identify AI estimates and surface uncertain portion assumptions.
-- Send only the submitted meal description and necessary estimation instructions to OpenAI.
+- Send only the submitted meal description and necessary estimation instructions to Gemini.
 - Handle invalid keys, rate limits, timeouts and malformed responses gracefully.
 
 ### Authentication and privacy
@@ -147,8 +145,8 @@ Every private operation derives ownership from the authenticated session.
 - Private accounts created through a Docker CLI command, with no public registration.
 - Password reset through a Docker CLI command.
 - Argon2id password hashing and database-backed sessions using HTTP-only cookies.
-- Encrypt individual API keys using AES-256-GCM and a separate application secret supplied through Docker.
-- Never return stored API keys to the frontend or include credentials in logs.
+- Configure one server-side Gemini key for all accounts.
+- Never return the API key to the frontend or include credentials in logs.
 - Apply request validation, login rate limiting and same-origin protections.
 - Keep credential verification separate from session creation so passkeys can be added later without restructuring the application.
 
@@ -176,14 +174,14 @@ Reset passwords using
 docker compose exec app npm run user:reset-password
 ```
 
-Use a persistent `/data` volume for SQLite, run migrations automatically at startup and run the application as a non-root user. Document secret generation, backups, restoration and HTTPS deployment behind a reverse proxy.
+Use a persistent `/data` volume for SQLite, run migrations automatically at startup and run the application as a non-root user. Document key configuration, backups, restoration and HTTPS deployment behind a reverse proxy.
 
 ## Implementation order
 
 1. Scaffold the TypeScript project, styling, localization, database and Docker environment.
 2. Implement account creation, authentication and private settings.
 3. Build the Swedish-first dashboard and complete manual meal logging.
-4. Integrate OpenAI estimation and the editable review experience.
+4. Integrate Gemini estimation and the editable review experience.
 5. Add historical navigation, repeat meals and daily goals.
 6. Complete English translations and verify language switching.
 7. Polish responsive behavior, accessibility, error handling and deployment documentation.
@@ -193,12 +191,12 @@ Use a persistent `/data` volume for SQLite, run migrations automatically at star
 Keep automated testing focused on the essentials.
 
 - **Jest** — Nutrition aggregation, portion scaling, goal calculations and AI response validation.
-- **API integration** — Authentication, user isolation, meal CRUD and encrypted key handling.
+- **API integration** — Authentication, user isolation, meal CRUD and shared key handling.
 - **React** — Estimate, review, edit and save flow using mocked AI responses.
 - **Localization** — Translation key parity, Swedish defaults, locale persistence and decimal parsing.
 - **Manual verification** — Mobile and desktop layouts, both languages, empty states, failed estimates, date navigation and data persistence after container recreation.
 
-The MVP is complete when a user can deploy Deffy, sign in, supply their own key and consistently log meals through natural language or manual entry in either supported language.
+The MVP is complete when a user can deploy Deffy, sign in and consistently log meals through natural language or manual entry in either supported language.
 
 ## Scope and defaults
 
@@ -211,7 +209,7 @@ The MVP is complete when a user can deploy Deffy, sign in, supply their own key 
 | First day of week | Monday |
 | Time format | 24-hour |
 | Authentication | Username and password |
-| AI provider | OpenAI |
+| AI provider | Gemini |
 | Theme | Warm, paper-inspired light theme |
 
 Keep the first release focused. Exclude passkeys, barcode scanning, photo recognition, weight tracking, exercise tracking, external food databases, social features, advanced analytics and automatic dietary recommendations.

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
 import test from 'node:test'
 import request from 'supertest'
 
@@ -7,7 +6,7 @@ import { scale, totals } from '../shared/meals'
 import { setPassword } from './accounts'
 import { aiRoutes } from './ai'
 import { createApp } from './api'
-import { API_KEYS, openDatabase } from './db'
+import { openDatabase } from './db'
 
 const EGG = {
   name: 'Ägg',
@@ -22,11 +21,12 @@ const EGG = {
 const MILK = { ...EGG, name: 'Mjölk', amount: 100, unit: 'ml', calories: 50 }
 const ESTIMATE = { name: 'Frukost', items: [EGG, MILK] }
 
-test('keeps API keys private and persists only reviewed estimates', async t => {
+test('shares one server key across accounts and persists only reviewed estimates', async t => {
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
   const origin = 'http://localhost:3000'
-  const app = createApp(db, origin, aiRoutes(db, randomBytes(32).toString('hex')))
+  const key = 'server-only-key'
+  const app = createApp(db, origin, aiRoutes(key))
   const login = async (username: string) => {
     const password = 'local test fixture'
     await setPassword(db, 'create', username, password)
@@ -37,47 +37,34 @@ test('keeps API keys private and persists only reviewed estimates', async t => {
   const alice = await login('alice')
   const bob = await login('bob')
   const path = '/api/settings/api-key'
-  const key = 'sk-local-key-example'
+  await alice.get(path).expect(404)
+  await alice.put(path).send({ key: 'personal' }).expect(404)
+  await alice.delete(path).send({}).expect(404)
   const description = 'An egg and milk'
   const estimate = () => alice.post('/api/meals/estimate').send({ description })
-  await estimate().expect(400, { code: 'missingKey' })
-  await alice.put(path).send({ key: 'bad' }).expect(400)
-  await alice.put(path).send({ key }).expect(204)
-  const stored = db.select().from(API_KEYS).get()!
-  assert.ok(!stored.encrypted.includes(key))
-  await alice.get(path).expect(200, { enabled: true, saved: true })
-  await bob.get(path).expect(200, { enabled: true, saved: false })
-  await bob.post('/api/meals/estimate').send({ description }).expect(400)
-  await bob.delete(path).send({}).expect(204)
   let response: unknown = ESTIMATE
   let status = 200
-  const mock = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
-    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer ' + key)
-    const body: unknown = JSON.parse(String(init.body))
+  const mock = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.match(
+      url,
+      /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/[^?]+:generateContent$/,
+    )
+    assert.equal(new Headers(init.headers).get('x-goog-api-key'), key)
+    const body = JSON.parse(String(init.body))
     assert.partialDeepStrictEqual(body, {
-      input: description,
-      store: false,
-      text: { format: { strict: true } },
-    })
-    assert.ok(
-      body &&
-        typeof body === 'object' &&
-        'instructions' in body &&
-        typeof body.instructions === 'string',
-    )
-    assert.match(body.instructions, /in Swedish/)
-    return Response.json(
-      {
-        status: 'completed',
-        output: [
-          { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(response) }] },
-        ],
+      contents: [{ parts: [{ text: description }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: { type: 'object' },
       },
-      { status },
-    )
+    })
+    assert.match(body.systemInstruction.parts[0].text, /in Swedish/)
+    const content = { parts: [{ text: JSON.stringify(response) }] }
+    return Response.json({ candidates: [{ finishReason: 'STOP', content }] }, { status })
   })
   await estimate().expect(200, ESTIMATE)
-  assert.equal(mock.mock.callCount(), 1)
+  await bob.post('/api/meals/estimate').send({ description }).expect(200, ESTIMATE)
+  assert.equal(mock.mock.callCount(), 2)
   const day = '/api/meals?date=2026-12-22'
   await alice.get(day).expect(200, [])
   const meal = { ...ESTIMATE, source: 'ai', date: '2026-12-22', time: '09:00' }
@@ -98,11 +85,7 @@ test('keeps API keys private and persists only reviewed estimates', async t => {
   response = { ...ESTIMATE, items: [{ ...EGG, amount: -1 }] }
   await estimate().expect(502, { code: 'estimateFailed' })
   status = 401
-  await estimate().expect(422, { code: 'invalidKey' })
+  await estimate().expect(503, { code: 'unavailable' })
   status = 429
   await estimate().expect(429, { code: 'limited' })
-  await alice.put(path).send({ key }).expect(204)
-  assert.notEqual(db.select().from(API_KEYS).get()!.encrypted, stored.encrypted)
-  await alice.delete(path).send({}).expect(204)
-  await estimate().expect(400)
 })
