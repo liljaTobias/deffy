@@ -1,44 +1,72 @@
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
 import SQLite from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 
-export const users = sqliteTable('users', {
-  id: integer().primaryKey(), username: text().notNull().unique(),
-  passwordHash: text().notNull(), locale: text().notNull().default('sv-SE')
+export const USERS = sqliteTable('users', {
+  id: integer().primaryKey(),
+  username: text().notNull().unique(),
+  passwordHash: text().notNull(),
+  locale: text().notNull().default('sv-SE'),
 })
-export const goals = sqliteTable('nutrition_goals', {
-  userId: integer().primaryKey().references(() => users.id, { onDelete: 'cascade' }),
-  calories: integer(), protein: real(), carbs: real(), fat: real()
+export const GOALS = sqliteTable('nutrition_goals', {
+  userId: integer()
+    .primaryKey()
+    .references(() => USERS.id, { onDelete: 'cascade' }),
+  calories: integer(),
+  protein: real(),
+  carbs: real(),
+  fat: real(),
 })
-export const sessions = sqliteTable('sessions', {
-  tokenHash: text().primaryKey(), userId: integer().notNull().references(() => users.id),
-  expires: integer().notNull()
+export const SESSIONS = sqliteTable('sessions', {
+  tokenHash: text().primaryKey(),
+  userId: integer()
+    .notNull()
+    .references(() => USERS.id),
+  expires: integer().notNull(),
 })
-export const meals = sqliteTable('meals', {
-  id: integer().primaryKey(), userId: integer().notNull().references(() => users.id),
-  name: text().notNull(), date: text().notNull(), time: text().notNull()
+export const MEALS = sqliteTable('meals', {
+  id: integer().primaryKey(),
+  userId: integer()
+    .notNull()
+    .references(() => USERS.id),
+  name: text().notNull(),
+  date: text().notNull(),
+  time: text().notNull(),
 })
-export const apiKeys = sqliteTable('api_keys', {
-  userId: integer().primaryKey().references(() => users.id, { onDelete: 'cascade' }),
-  encrypted: text().notNull()
+export const API_KEYS = sqliteTable('api_keys', {
+  userId: integer()
+    .primaryKey()
+    .references(() => USERS.id, { onDelete: 'cascade' }),
+  encrypted: text().notNull(),
 })
-export const items = sqliteTable('meal_items', {
-  id: integer().primaryKey(), mealId: integer().notNull().references(() => meals.id, { onDelete: 'cascade' }),
-  name: text(), amount: real(), unit: text({ enum: ['g', 'ml'] }), uncertain: integer({ mode: 'boolean' }),
-  calories: integer().notNull(), protein: real().notNull(), carbs: real().notNull(), fat: real().notNull()
+export const ITEMS = sqliteTable('meal_items', {
+  id: integer().primaryKey(),
+  mealId: integer()
+    .notNull()
+    .references(() => MEALS.id, { onDelete: 'cascade' }),
+  name: text(),
+  amount: real(),
+  unit: text({ enum: ['g', 'ml'] }),
+  uncertain: integer({ mode: 'boolean' }),
+  calories: integer().notNull(),
+  protein: real().notNull(),
+  carbs: real().notNull(),
+  fat: real().notNull(),
 })
 
-export function openDatabase(path = process.env.DB_PATH || 'data/deffy.sqlite') {
+export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') => {
   mkdirSync(dirname(path), { recursive: true })
   const sqlite = new SQLite(path)
   sqlite.pragma('foreign_keys = ON')
   sqlite.pragma('journal_mode = WAL')
-  sqlite.transaction(() => {
-    const version = Number(sqlite.pragma('user_version', { simple: true }))
-    if (version < 0 || version > 3) throw Error('Unsupported database version')
-    if (version === 0) sqlite.exec(`
+  sqlite
+    .transaction(() => {
+      const version = Number(sqlite.pragma('user_version', { simple: true }))
+      if (version < 0 || version > 3) throw Error('Unsupported database version')
+      if (version === 0) {
+        sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
         passwordHash TEXT NOT NULL, locale TEXT NOT NULL DEFAULT 'sv-SE');
       CREATE TABLE sessions (tokenHash TEXT PRIMARY KEY NOT NULL,
@@ -51,12 +79,16 @@ export function openDatabase(path = process.env.DB_PATH || 'data/deffy.sqlite') 
       CREATE INDEX by_meal ON meal_items(mealId);
       PRAGMA user_version = 1;
     `)
-    if (version < 2) sqlite.exec(`
+      }
+      if (version < 2) {
+        sqlite.exec(`
       CREATE TABLE nutrition_goals (userId INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
         calories INTEGER, protein REAL, carbs REAL, fat REAL);
       PRAGMA user_version = 2;
     `)
-    if (version < 3) sqlite.exec(`
+      }
+      if (version < 3) {
+        sqlite.exec(`
       CREATE TABLE api_keys (userId INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
         encrypted TEXT NOT NULL);
       ALTER TABLE meal_items ADD COLUMN name TEXT;
@@ -65,7 +97,9 @@ export function openDatabase(path = process.env.DB_PATH || 'data/deffy.sqlite') 
       ALTER TABLE meal_items ADD COLUMN uncertain INTEGER;
       PRAGMA user_version = 3;
     `)
-  }).immediate()
+      }
+    })
+    .immediate()
   return drizzle(sqlite)
 }
 export type Store = ReturnType<typeof openDatabase>

@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "promise"],
+  "rules": {
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "prefer-const": "error",
+    "curly": ["error", "multi-line"],
+    "no-nested-ternary": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/consistent-type-imports": "error",
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "typescript/no-explicit-any": "error",
+    "oxc/no-const-enum": "error",
+    "promise/prefer-await-to-then": "error",
+    "react/function-component-definition": ["error", { "namedComponents": "arrow-function" }],
+    "react/no-multi-comp": "error",
+    "react/rules-of-hooks": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "import/no-default-export": "error",
+        "unicorn/filename-case": ["error", { "case": "camelCase" }]
+      }
+    },
+    {
+      "files": ["src/**/*.tsx"],
+      "excludeFiles": ["src/client/main.tsx"],
+      "rules": {
+        "unicorn/filename-case": ["error", { "case": "pascalCase" }]
+      }
+    }
+  ]
+}
