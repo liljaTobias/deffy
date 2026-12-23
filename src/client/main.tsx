@@ -4,8 +4,8 @@ import '@fontsource-variable/fraunces/wght-italic.css'
 import { createRoot } from 'react-dom/client'
 
 import { AccountScreen } from '@/features/account/AccountScreen'
+import { initI18n } from '@/i18n'
 
-import { initI18n } from './i18n'
 import './style.css'
 
 initI18n()

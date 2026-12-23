@@ -18,6 +18,18 @@ test('falls back to Swedish for an unsupported login locale and missing English 
   assert.equal(i18n.t('auth.login'), sv.auth.login)
 })
 
+test('defaults to Swedish and switches languages when browser storage is blocked', async t => {
+  const blockStorage = () => {
+    throw new Error('Storage disabled')
+  }
+  t.mock.method(window.Storage.prototype, 'getItem', blockStorage)
+  t.mock.method(window.Storage.prototype, 'setItem', blockStorage)
+  const i18n = initI18n()
+  assert.equal(i18n.t('auth.login'), sv.auth.login)
+  await i18n.changeLanguage('en-GB')
+  assert.equal(i18n.t('auth.login'), en.auth.login)
+})
+
 test('starts in Swedish, restores the login language and applies the account language on sign-in', async t => {
   window.localStorage.clear()
   let sessionChecks = 0
