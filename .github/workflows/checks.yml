@@ -17,6 +17,30 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Check Swedish and English translations
+        working-directory: src/client/locales
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync } from 'node:fs'
+
+          const PLACEHOLDER = /{{\s*[^{}\s]+\s*}}/g
+          const signature = (value, path) => {
+            if (typeof value === 'string') {
+              assert(value.trim(), `Empty translation at ${path}`)
+              const placeholders = value.match(PLACEHOLDER) ?? []
+              assert(!/[{}]/.test(value.replace(PLACEHOLDER, '')), `Malformed placeholder at ${path}`)
+              return placeholders.map(token => token.slice(2, -2).trim()).sort()
+            }
+            assert(value && typeof value === 'object' && !Array.isArray(value), `Invalid group at ${path}`)
+            assert(Object.keys(value).length, `Empty group at ${path}`)
+            return Object.fromEntries(
+              Object.entries(value).map(([key, child]) => [key, signature(child, `${path}.${key}`)]),
+            )
+          }
+          const check = file => signature(JSON.parse(readFileSync(file, 'utf8')), file)
+          assert.deepStrictEqual(check('sv-SE.json'), check('en-GB.json'))
+          JS
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
