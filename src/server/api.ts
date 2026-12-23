@@ -1,5 +1,5 @@
 import cookieParser from 'cookie-parser'
-import { and, eq, gt, lte } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createHash, randomBytes } from 'node:crypto'
@@ -142,14 +142,21 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     res.json(data)
   })
   api.use(ai)
-  api.get('/meals', (req, res) => {
-    const day = DATE.parse(req.query.date)
+  const listMeals = (userId: number, day?: string) => {
+    const owner = eq(MEALS.userId, userId)
+    const newest = [desc(MEALS.date), desc(MEALS.time), desc(MEALS.id)]
+    const recentIds = db
+      .select({ id: MEALS.id })
+      .from(MEALS)
+      .where(owner)
+      .orderBy(...newest)
+      .limit(20)
     const rows = db
       .select({ meal: MEALS, item: ITEMS })
       .from(MEALS)
       .innerJoin(ITEMS, eq(MEALS.id, ITEMS.mealId))
-      .where(and(eq(MEALS.userId, res.locals.user.id), eq(MEALS.date, day)))
-      .orderBy(MEALS.time, MEALS.id, ITEMS.id)
+      .where(day === undefined ? inArray(MEALS.id, recentIds) : and(owner, eq(MEALS.date, day)))
+      .orderBy(...(day === undefined ? newest : [MEALS.time, MEALS.id]), ITEMS.id)
       .all()
     const result = new Map<number, Meal>()
     for (const {
@@ -172,7 +179,13 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
         result.set(id, { id, name, date, time, source, items: foods, ...totals(foods) })
       }
     }
-    res.json([...result.values()])
+    return [...result.values()]
+  }
+  api.get('/meals', (req, res) => {
+    res.json(listMeals(res.locals.user.id, DATE.parse(req.query.date)))
+  })
+  api.get('/meals/recent', (_, res) => {
+    res.json(listMeals(res.locals.user.id))
   })
   const ownedMeal = (userId: number, id: string) =>
     and(eq(MEALS.userId, userId), eq(MEALS.id, Number(id)))

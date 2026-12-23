@@ -171,3 +171,81 @@ test('preserves the browser origin for login through the development proxy', asy
   })
   await login('https://other.invalid').expect(403)
 })
+
+test('returns the latest 20 complete meals for the session and saves independent historical copies without estimation', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  const app = createApp(db, ORIGIN)
+  const login = async (username: string) => {
+    await setPassword(db, 'create', username, PASSWORD)
+    const agent = request.agent(app).set('Origin', ORIGIN)
+    await agent.post('/api/auth/login').send({ username, password: PASSWORD }).expect(200)
+    return agent
+  }
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const recent = '/api/meals/recent'
+  await request(app).get(recent).expect(401)
+  await alice.get(recent).expect(200, [])
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('Unexpected external request')
+  })
+  const item = {
+    name: 'Milk',
+    unit: 'ml',
+    amount: 100,
+    uncertain: false,
+    calories: 50,
+    protein: 3,
+    carbs: 4,
+    fat: 2,
+  }
+  const breakfast = {
+    ...MEAL,
+    source: 'ai',
+    items: [item, { ...item, name: 'Oats', unit: 'g', uncertain: true }],
+    protein: 6,
+    carbs: 8,
+    fat: 4,
+  }
+  await alice.post('/api/meals').send(breakfast).expect(201)
+  for (let id = 2; id <= 20; id++) {
+    await alice
+      .post('/api/meals')
+      .send({ ...MEAL, time: '10:00' })
+      .expect(201)
+  }
+  const date = '2026-12-20'
+  await alice
+    .post('/api/meals')
+    .send({ ...MEAL, date })
+    .expect(201)
+  await bob
+    .post('/api/meals')
+    .send({ ...MEAL, name: 'Private' })
+    .expect(201)
+  const manual = { ...MEAL, time: '10:00', id: 20 }
+  const multi = { ...breakfast, id: 1 }
+  await alice
+    .get(recent)
+    .expect(200, [...Array.from({ length: 19 }, (_, i) => ({ ...manual, id: 20 - i })), multi])
+  const copies = [manual, multi].map((meal, i) => ({
+    ...meal,
+    date,
+    time: '12:00',
+    source: 'repeat',
+    id: 23 + i,
+  }))
+  for (const copy of copies) {
+    const { id: _id, ...input } = copy
+    await alice.post('/api/meals').send(input).expect(201, copy)
+  }
+  await alice
+    .get('/api/meals')
+    .query({ date })
+    .expect(200, [{ ...MEAL, date, id: 21 }, ...copies])
+  const originalDay = await alice.get('/api/meals').query({ date: MEAL.date }).expect(200)
+  assert.deepEqual(originalDay.body[0], multi)
+  assert.deepEqual(originalDay.body.at(-1), manual)
+  assert.equal(fetch.mock.callCount(), 0)
+})
