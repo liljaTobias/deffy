@@ -1,32 +1,17 @@
-import i18n from 'i18next'
-import { JSDOM } from 'jsdom'
 import assert from 'node:assert/strict'
-import { afterEach, test } from 'node:test'
-import { initReactI18next } from 'react-i18next'
+import { test } from 'node:test'
 
 import { Dashboard } from '@/features/dashboard/Dashboard'
+import { initI18n } from '@/i18n'
 import en from '@/locales/en-GB.json'
 import sv from '@/locales/sv-SE.json'
+import { click, enter, render, screen, within } from '@/testDom'
 
 import { MEAL_INPUT } from '../../../shared/model'
 
 import type { TestContext } from 'node:test'
 
-const { window } = new JSDOM()
-Object.assign(globalThis, { window, document: window.document, FormData: window.FormData })
-// jsdom lacks modal methods. React unmounts the dialog on close.
-window.HTMLDialogElement.prototype.showModal = () =>
-  document.querySelector('dialog')?.setAttribute('open', '')
-window.HTMLDialogElement.prototype.close = () => {}
-
-// React DOM detects input event support at import time.
-const { cleanup, fireEvent, render, screen, within } = await import('@testing-library/react/pure')
-afterEach(cleanup)
-
-await i18n.use(initReactI18next).init({
-  resources: { 'en-GB': { translation: en }, 'sv-SE': { translation: sv } },
-  lng: 'en-GB',
-})
+const I18N = initI18n()
 
 const DRAFT = 'Soup with bread'
 const SOUP = {
@@ -44,9 +29,6 @@ const ESTIMATE = {
   items: [SOUP, { ...SOUP, name: 'Bread', unit: 'g', uncertain: false }],
 }
 const GOALS = { calories: null, protein: null, carbs: null, fat: null }
-
-const enter = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } })
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 const startEstimate = async (t: TestContext, shouldFail = false) => {
   const estimates: unknown[] = []
@@ -83,15 +65,15 @@ const startEstimate = async (t: TestContext, shouldFail = false) => {
   })
 
   render(<Dashboard username="Test" initialGoals={GOALS} onSignOut={() => {}} />)
-  enter(await screen.findByLabelText(i18n.t('log.entry')), DRAFT)
-  click(i18n.t('log.add'))
+  enter(await screen.findByLabelText(I18N.t('log.entry')), DRAFT)
+  click(I18N.t('log.add'))
   const form = within(screen.getByRole('dialog'))
-  click(i18n.t('ai.estimate'))
+  click(I18N.t('ai.estimate'))
   if (shouldFail) {
-    assert.equal((await form.findByRole('alert')).textContent, i18n.t('ai.timeout'))
-    assert.equal(form.getByDisplayValue(DRAFT), form.getByLabelText(i18n.t('log.entry')))
+    assert.equal((await form.findByRole('alert')).textContent, I18N.t('ai.timeout'))
+    assert.equal(form.getByDisplayValue(DRAFT), form.getByLabelText(I18N.t('log.entry')))
   } else {
-    await form.findByText(i18n.t('ai.uncertain'))
+    await form.findByText(I18N.t('ai.uncertain'))
   }
   assert.deepEqual(estimates, [{ description: DRAFT }])
   assert.equal(saves.length, 0)
@@ -99,40 +81,50 @@ const startEstimate = async (t: TestContext, shouldFail = false) => {
 }
 
 for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': sv })) {
+  const separator = locale === 'sv-SE' ? ',' : '.'
   test(
     locale + ' saves the reviewed foods once and updates daily intake after confirmation',
     async t => {
-      await i18n.changeLanguage(locale)
+      await I18N.changeLanguage(locale)
       const { saves, form } = await startEstimate(t)
-      enter(form.getByLabelText(ai.portion + ' (ml)'), '200')
+      enter(form.getByLabelText(ai.portion + ' (ml)'), '200' + separator + '5')
       assert.equal(form.queryByText(ai.uncertain), null)
-      enter(form.getAllByRole('textbox', { name: day.protein + ' (g)' })[0], '12')
-      click(i18n.t('ai.remove', { name: 'Bread' }))
+      enter(form.getAllByRole('textbox', { name: day.protein + ' (g)' })[0], '12' + separator + '5')
+      click(I18N.t('ai.remove', { name: 'Bread' }))
       form.getByText('160 kcal')
       assert.equal(saves.length, 0)
       click(log.save)
       await screen.findByText('Lunch')
+      screen.getByText('Soup · 200' + separator + '5 ml')
       assert.equal(saves.length, 1)
       const saved = MEAL_INPUT.parse(saves[0])
       assert.equal(saved.source, 'ai')
       assert.deepEqual(saved.items, [
-        { ...SOUP, amount: 200, uncertain: false, calories: 160, protein: 12, carbs: 14, fat: 8 },
+        {
+          ...SOUP,
+          amount: 200.5,
+          uncertain: false,
+          calories: 160,
+          protein: 12.5,
+          carbs: 14.04,
+          fat: 8.02,
+        },
       ])
       within(screen.getByRole('heading', { level: 1 })).getByText('220')
       for (const [label, grams] of [
-        [day.protein, 15],
-        [day.carbs, 19],
-        [day.fat, 11],
+        [day.protein, '15' + separator + '5'],
+        [day.carbs, '19' + separator + '04'],
+        [day.fat, '11' + separator + '02'],
       ] as const) {
         const row = screen.getByText(label).parentElement
         assert.ok(row)
-        within(row).getByText(String(grams))
+        within(row).getByText(grams)
       }
     },
   )
 
   test(locale + ' retries with the original draft and returns to review', async t => {
-    await i18n.changeLanguage(locale)
+    await I18N.changeLanguage(locale)
     const { estimates, saves, form } = await startEstimate(t, true)
     click(log.retry)
     await form.findByText(ai.uncertain)
@@ -142,21 +134,22 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
   })
 
   test(locale + ' saves the draft manually after an estimate fails', async t => {
-    await i18n.changeLanguage(locale)
+    await I18N.changeLanguage(locale)
     const { estimates, saves, form } = await startEstimate(t, true)
     enter(form.getByLabelText(log.calories), '220')
-    enter(form.getByLabelText(day.protein + ' (g)'), '10')
+    enter(form.getByLabelText(day.protein + ' (g)'), '10' + separator + '5')
     enter(form.getByLabelText(day.carbs + ' (g)'), '27')
     enter(form.getByLabelText(day.fat + ' (g)'), '8')
     click(log.save)
     await screen.findByText(DRAFT)
+    screen.getByText('13' + separator + '5')
     assert.equal(estimates.length, 1)
     assert.equal(saves.length, 1)
     assert.partialDeepStrictEqual(saves[0], {
       name: DRAFT,
       source: 'manual',
       calories: 220,
-      protein: 10,
+      protein: 10.5,
       carbs: 27,
       fat: 8,
     })
