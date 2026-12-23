@@ -62,7 +62,7 @@ export const MealForm = ({
     try {
       const meal = editing
         ? await api<Meal>('/meals/' + editing.id, 'PATCH', data)
-        : await api<Meal>('/meals', 'POST', data)
+        : await api<Meal>('/meals', 'POST', { ...data, source: foods ? 'ai' : 'manual' })
       onSave(meal)
       if (!editing) {
         onDraftChange('')

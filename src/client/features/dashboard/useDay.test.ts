@@ -6,6 +6,7 @@ import { updateMeals } from './useDay'
 test('keeps meals unique and ordered by time then id after adding, editing and deleting', () => {
   const lunch = {
     id: 2,
+    source: null,
     date: '2026-01-01',
     time: '12:00',
     name: 'Soup',

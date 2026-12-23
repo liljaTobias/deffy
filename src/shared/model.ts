@@ -36,7 +36,16 @@ const FOOD = NUTRITION.extend({
 export type Food = z.infer<typeof FOOD>
 export const DESCRIPTION = z.string().trim().min(1).max(500)
 export const ESTIMATE = z.object({ name: DESCRIPTION, items: z.array(FOOD).min(1).max(20) })
-const HEADER = z.object({ date: DATE, name: DESCRIPTION, time: z.iso.time({ precision: -1 }) })
+export const MEAL_SOURCES = ['manual', 'ai', 'repeat'] as const
+const HEADER = z.object({
+  source: z
+    .enum(MEAL_SOURCES)
+    .optional()
+    .transform(value => value ?? null),
+  date: DATE,
+  name: DESCRIPTION,
+  time: z.iso.time({ precision: -1 }),
+})
 export const MEAL_INPUT = z.union([
   HEADER.extend({ items: ESTIMATE.shape.items }).transform(data => ({
     ...data,
