@@ -12,7 +12,9 @@ import { useEstimate } from './useEstimate'
 import type { Meal } from '../../../shared/model'
 import type { FormEvent } from 'react'
 
-type MealFormProps = ({ mode: 'add'; meal?: never } | { mode: 'edit' | 'repeat'; meal: Meal }) & {
+export type MealFormMode = { mode: 'add'; meal?: never } | { mode: 'edit' | 'repeat'; meal: Meal }
+
+type MealFormProps = MealFormMode & {
   date: string
   draft: string
   onDraftChange: (value: string) => void

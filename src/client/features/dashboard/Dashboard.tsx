@@ -11,12 +11,9 @@ import { Progress } from './Progress'
 import { useDay } from './useDay'
 
 import type { Goals, Meal } from '../../../shared/model'
+import type { MealFormMode } from '@/features/meals/MealForm'
 
-type Sheet =
-  | { mode: 'add' }
-  | { mode: 'recent' }
-  | { mode: 'edit' | 'repeat'; meal: Meal }
-  | { mode: 'settings' }
+type Sheet = MealFormMode | { mode: 'recent' } | { mode: 'settings' }
 
 type DashboardProps = {
   username: string

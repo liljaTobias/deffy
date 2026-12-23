@@ -43,20 +43,24 @@ export const RecentMeals = ({ onSelect, onClose }: RecentMealsProps) => {
         </div>
       )}
       {meals?.length === 0 && <p role="status">{t('log.noRecent')}</p>}
-      {Array.isArray(meals) &&
-        meals.map(meal => (
-          <button
-            key={meal.id}
-            className="w-full justify-items-start rounded-none border-t border-line py-3 text-left"
-            onClick={() => onSelect(meal)}
-          >
-            <b className="wrap-anywhere">{meal.name}</b>
-            <span className="text-sm text-muted">
-              {new Date(meal.date + 'T00:00').toLocaleDateString(i18n.language)} · {meal.time} ·{' '}
-              {t('day.kcal', { value: meal.calories.toLocaleString(i18n.language) })}
-            </span>
-          </button>
-        ))}
+      {Array.isArray(meals) && (
+        <ul>
+          {meals.map(meal => (
+            <li key={meal.id}>
+              <button
+                className="w-full justify-items-start rounded-none border-t border-line py-3 text-left"
+                onClick={() => onSelect(meal)}
+              >
+                <b className="wrap-anywhere">{meal.name}</b>
+                <span className="text-sm text-muted tabular-nums">
+                  {new Date(meal.date + 'T00:00').toLocaleDateString(i18n.language)} · {meal.time} ·{' '}
+                  {t('day.kcal', { value: meal.calories.toLocaleString(i18n.language) })}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Sheet>
   )
 }
