@@ -119,8 +119,14 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
         { ...SOUP, amount: 200, uncertain: false, calories: 160, protein: 12, carbs: 14, fat: 8 },
       ])
       within(screen.getByRole('heading', { level: 1 })).getByText('220')
-      for (const value of ['15', '19', '11']) {
-        screen.getByText(value)
+      for (const [label, grams] of [
+        [day.protein, 15],
+        [day.carbs, 19],
+        [day.fat, 11],
+      ] as const) {
+        const row = screen.getByText(label).parentElement
+        assert.ok(row)
+        within(row).getByText(String(grams))
       }
     },
   )
