@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import request from 'supertest'
+import { z } from 'zod'
 
 import { scale, totals } from '../shared/meals'
 import { setPassword } from './accounts'
@@ -50,7 +51,7 @@ test('shares one server key across accounts and persists only reviewed estimates
       /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/[^?]+:generateContent$/,
     )
     assert.equal(new Headers(init.headers).get('x-goog-api-key'), key)
-    const body = JSON.parse(String(init.body))
+    const body: unknown = JSON.parse(String(init.body))
     assert.partialDeepStrictEqual(body, {
       contents: [{ parts: [{ text: description }] }],
       generationConfig: {
@@ -58,7 +59,10 @@ test('shares one server key across accounts and persists only reviewed estimates
         responseJsonSchema: { type: 'object' },
       },
     })
-    assert.match(body.systemInstruction.parts[0].text, /in Swedish/)
+    const { systemInstruction } = z
+      .object({ systemInstruction: z.object({ parts: z.array(z.object({ text: z.string() })) }) })
+      .parse(body)
+    assert.match(systemInstruction.parts[0].text, /in Swedish/)
     const content = { parts: [{ text: JSON.stringify(response) }] }
     return Response.json({ candidates: [{ finishReason: 'STOP', content }] }, { status })
   })
