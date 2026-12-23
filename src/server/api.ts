@@ -153,13 +153,13 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
       .all()
     const result = new Map<number, Meal>()
     for (const {
-      meal: { id, name, date, time },
+      meal: { id, name, date, time, source },
       item,
     } of rows) {
       const { calories, protein, carbs, fat } = item
       const nutrition = { calories, protein, carbs, fat }
       if (item.name === null) {
-        result.set(id, { id, name, date, time, ...nutrition })
+        result.set(id, { id, name, date, time, source, ...nutrition })
       } else {
         const foods: Food[] = result.get(id)?.items ?? []
         foods.push({
@@ -169,7 +169,7 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
           unit: item.unit!,
           uncertain: item.uncertain!,
         })
-        result.set(id, { id, name, date, time, items: foods, ...totals(foods) })
+        result.set(id, { id, name, date, time, source, items: foods, ...totals(foods) })
       }
     }
     res.json([...result.values()])
@@ -179,12 +179,12 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
 
   const handleSaveMeal: express.RequestHandler = (req, res) => {
     const data = MEAL_INPUT.parse(req.body)
-    const { name, date, time, items: foods, ...nutrition } = data
+    const { name, date, time, source, items: foods, ...nutrition } = data
     const userId = res.locals.user.id
-    const id = db.transaction(tx => {
+    const saved = db.transaction(tx => {
       const row =
         req.method === 'POST'
-          ? tx.insert(MEALS).values({ name, date, time, userId }).returning().get()
+          ? tx.insert(MEALS).values({ name, date, time, userId, source }).returning().get()
           : tx
               .update(MEALS)
               .set({ name, date, time })
@@ -198,10 +198,12 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
       tx.insert(ITEMS)
         .values((foods ?? [nutrition]).map(item => ({ ...item, mealId: row.id })))
         .run()
-      return row.id
+      return row
     })
-    if (!id) return res.status(404).json({ code: 'notFound' })
-    res.status(req.method === 'POST' ? 201 : 200).json({ id, ...data })
+    if (!saved) return res.status(404).json({ code: 'notFound' })
+    res
+      .status(req.method === 'POST' ? 201 : 200)
+      .json({ ...data, id: saved.id, source: saved.source })
   }
   api.post('/meals', handleSaveMeal)
   api.patch('/meals/:id', handleSaveMeal)

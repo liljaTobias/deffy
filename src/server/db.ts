@@ -4,6 +4,8 @@ import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
+import { MEAL_SOURCES } from '../shared/model'
+
 export const USERS = sqliteTable('users', {
   id: integer().primaryKey(),
   username: text().notNull().unique(),
@@ -34,6 +36,7 @@ export const MEALS = sqliteTable('meals', {
   name: text().notNull(),
   date: text().notNull(),
   time: text().notNull(),
+  source: text({ enum: MEAL_SOURCES }),
 })
 export const API_KEYS = sqliteTable('api_keys', {
   userId: integer()
@@ -64,7 +67,7 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
   sqlite
     .transaction(() => {
       const version = Number(sqlite.pragma('user_version', { simple: true }))
-      if (version < 0 || version > 3) throw Error('Unsupported database version')
+      if (version < 0 || version > 4) throw Error('Unsupported database version')
       if (version === 0) {
         sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -96,6 +99,12 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
       ALTER TABLE meal_items ADD COLUMN unit TEXT;
       ALTER TABLE meal_items ADD COLUMN uncertain INTEGER;
       PRAGMA user_version = 3;
+    `)
+      }
+      if (version < 4) {
+        sqlite.exec(`
+      ALTER TABLE meals ADD COLUMN source TEXT CHECK (source IN ('manual', 'ai', 'repeat'));
+      PRAGMA user_version = 4;
     `)
       }
     })

@@ -14,6 +14,7 @@ const PASSWORD = 'only for temporary fixtures'
 const EMPTY_GOALS = { calories: null, protein: null, carbs: null, fat: null }
 const GOALS = { ...EMPTY_GOALS, calories: 1900, protein: 75.5 }
 const MEAL = {
+  source: 'manual',
   name: 'Ägg',
   date: '2026-12-22',
   time: '09:18',
@@ -58,6 +59,7 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
     request(app).post('/api/meals').set('Cookie', alice).set('Origin', ORIGIN).send(data)
   await save({ ...MEAL, date: '2026-02-31' }).expect(400, { code: 'invalid' })
   await save({ ...MEAL, fat: -1 }).expect(400)
+  await save({ ...MEAL, source: 'other' }).expect(400)
   await save({ ...MEAL, userId: 2 }).expect(201, { ...MEAL, id: 1 })
   const targets = (data: object) =>
     request(app)
@@ -101,11 +103,24 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   await remove(bob).expect(404)
   await edit(alice, { ...updated, calories: -1 }).expect(400)
   await list(alice).expect(200, [{ ...MEAL, id: 1 }])
-  await edit(alice, updated).expect(200, { ...updated, id: 1 })
+  await edit(alice, { ...updated, source: 'repeat' }).expect(200, { ...updated, id: 1 })
   await list(alice).expect(200, [{ ...updated, id: 1 }])
   await remove(alice).expect(204)
   await list(alice).expect(200, [])
   assert.equal(db.$client.prepare('SELECT * FROM meal_items').get(), undefined)
+  const legacy = { ...MEAL, source: undefined }
+  await save(legacy).expect(201, { ...MEAL, id: 2, source: null })
+  await save({ ...MEAL, source: 'repeat' }).expect(201, { ...MEAL, id: 3, source: 'repeat' })
+  // Recreate a populated version 3 database before reopening it.
+  db.$client.exec('ALTER TABLE meals DROP COLUMN source; PRAGMA user_version = 3')
+  db.$client.close()
+  db = openDatabase(path)
+  app = createApp(db, ORIGIN)
+  assert.equal(db.$client.pragma('user_version', { simple: true }), 4)
+  await list(alice).expect(
+    200,
+    [2, 3].map(id => ({ ...MEAL, id, source: null })),
+  )
   await setPassword(db, 'reset', 'alice', PASSWORD + ' new')
   await list(alice).expect(401)
   await login('alice').expect(401)

@@ -80,7 +80,7 @@ test('keeps API keys private and persists only reviewed estimates', async t => {
   assert.equal(mock.mock.callCount(), 1)
   const day = '/api/meals?date=2026-12-22'
   await alice.get(day).expect(200, [])
-  const meal = { ...ESTIMATE, date: '2026-12-22', time: '09:00' }
+  const meal = { ...ESTIMATE, source: 'ai', date: '2026-12-22', time: '09:00' }
   const saved = { ...meal, ...totals(ESTIMATE.items), id: 1 }
   await alice
     .post('/api/meals')
@@ -88,9 +88,9 @@ test('keeps API keys private and persists only reviewed estimates', async t => {
     .expect(201, saved)
   await alice.get(day).expect(200, [saved])
   await bob.get(day).expect(200, [])
-  const edited = { ...meal, items: [scale(EGG, 100)] }
+  const edited = { ...meal, source: undefined, items: [scale(EGG, 100)] }
   await alice.patch('/api/meals/1').send(edited).expect(200)
-  await alice.get(day).expect(200, [{ ...edited, ...totals(edited.items), id: 1 }])
+  await alice.get(day).expect(200, [{ ...edited, ...totals(edited.items), id: 1, source: 'ai' }])
   await alice
     .patch('/api/meals/1')
     .send({ ...saved, items: [] })
