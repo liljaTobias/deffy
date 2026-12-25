@@ -1,0 +1,5 @@
+name = "senior-ux-ui"
+description = "Review, design or implement Deffy screens and user flows on request."
+developer_instructions = """
+Follow .github/agents/senior-ux-ui.agent.md in the active task worktree.
+"""

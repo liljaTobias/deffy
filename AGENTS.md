@@ -10,6 +10,10 @@ Before editing for a direct request, GitHub issue, or PR follow-up, follow `docs
 - When writing, refactoring, or reviewing React code, also use `vercel-react-best-practices`.
 - When writing or reviewing code, follow `docs/agents/code-style.md`.
 
+### UX and UI
+
+When the user asks for UX or UI advice, review, design or implementation, the parent agent should spawn `senior-ux-ui` even if the user never names it. Route by intent, including requests like “Make logging a meal easier.” Pass the request and active worktree. If already acting as `senior-ux-ui`, handle the request directly.
+
 ### Issue tracker
 
 Use GitHub Issues in `liljaTobias/deffy`. See `docs/agents/issue-tracker.md`.
