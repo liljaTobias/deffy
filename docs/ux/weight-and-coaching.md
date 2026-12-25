@@ -15,9 +15,10 @@ Diary after opt-in               Weight and coaching sheet
                                  (always current)
 ‹          14 May          ›     ‹ Back                     ×
                                  Today · 14 May
+                                 Weekly review ready         ›
       Calorie balance            Trend weight         72.4 kg
       Macro bars                 Scale · 14 May       72.1 kg
-────────────────────────────     [ Log weight ]
+────────────────────────────     [ Edit weight ]
 72.1 kg      Weekly review ›     ────────────────────────────
 ────────────────────────────     Weight over time       21 days
 Food diary                       • scale     ━ trend
@@ -26,13 +27,13 @@ Food diary                       • scale     ━ trend
   Dinner          1,208 kcal     ────────────────────────────
 Intake · Complete          ›     Lose to 70 kg   Manage goal ›
                                  Pace and projected date
-[ What have you eaten?     ]     Weekly review ready         ›
+[ What have you eaten?     ]
                                  History                     ›
 ```
 
-- Under the macros, the **left** action logs or edits the selected day's scale weight. The **right** opens the overview. Label it Weight, switching to Weekly review on Today when due, with a direct route to the review. On past days use “Weight today” for the overview. Returning preserves the selected diary day.
+- Under the macros, the **left** action logs or edits the selected day's scale weight. The **right** opens the overview. Label it Weight, switching to Weekly review on Today when due, with a direct route to the review and Back to the overview. On past days use “Weight today” for the overview. Returning preserves the selected diary day.
 - Place intake status after the last meal, including on empty days. Keep the pinned composer clear of both rows. Above 940 px retain the progress/log split with weight on the left and intake status above inline entry on the right.
-- In tracking only, replace the goal and review rows with Set a weight goal. Show “Log your first weight” before the first measurement. Offer Stop tracking from the overview, explaining that diary controls and coaching disappear and history stays accessible in Settings.
+- In tracking only, hide the review row and replace Manage goal with Set a weight goal. Show “Log your first weight” before the first measurement. Offer Stop tracking from the overview, explaining that diary controls and coaching disappear and history stays accessible in Settings.
 
 ## Daily tasks
 
@@ -77,12 +78,12 @@ Keep manual overrides in **Settings → Daily goals**. Show the date they will a
 
 ## Weekly review
 
-Open the review only on request. Lead with the change and its effective date. Give the reason in one sentence, then show the evidence before the decision. Example values illustrate the layout only.
+Open the review only on request. Lead with the change and its effective date. Keep any pending review or missing evidence visible at the top of the overview. Give the reason in one sentence, then show the evidence before the decision. Example values illustrate the layout only.
 
 ```text
 ‹ Weight                 Weekly review        ×
 
-Keep your current pace
+Increase by 100 kcal/day from 15 May
 You’re losing about 0.3 kg a week, as planned.
 Your average intake is above your daily goal.
 
@@ -104,7 +105,7 @@ Desired change                   −0.3 kg/week
 ```
 
 - Explain the direction in everyday language. If the person is already moving at the desired pace, explain why the suggestion moves toward what they ate. If a step is limited, explain why it covers only part of the difference. Avoid grading adherence.
-- Show the actual comparison window, included and excluded days and any counted fasts. Explain that expenditure is estimated from logged intake and changes in trend weight. Never fill gaps with daily goals. Identify estimates as uncertain and allow manual editing. The model may suggest unsuitable targets.
+- Show the actual comparison window, included and excluded days and any counted fasts. Explain that expenditure is estimated from logged intake and changes in trend weight. Never fill gaps with daily goals. Label expenditure as an estimate. Let people correct the underlying logs or override daily goals. Keep calculated evidence read-only. The model may suggest unsuitable targets.
 - **Apply** records the decision and shows “Goals change on 15 May” beside today's goals. Today's balance stays unchanged. **Keep** records a decline and confirms “Daily goals unchanged”. Close, Back or Escape leaves the decision pending. When there is no suggested change, show the reason and a Done action.
 - While saving, prevent a second submission. On failure keep the comparison and offer Retry. If the date, evidence, goal or targets changed while open, reload the comparison and ask again before applying. Never silently move a decision to a different date.
 - **History** lists check-ins newest first by local date, goal and decision. Reopen a read-only snapshot with the same evidence, both target sets, effective date if applicable and model version under Details. Corrections can change today's estimates without rewriting past decisions or accepted targets.
