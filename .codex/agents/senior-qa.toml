@@ -1,0 +1,6 @@
+name = "senior-qa"
+description = "Independently test committed Deffy changes with Playwright MCP before push."
+developer_instructions = """
+Follow .github/agents/senior-qa.agent.md in the supplied task worktree.
+Use only file reads, searches and Playwright MCP. Return your verdict to the implementer.
+"""

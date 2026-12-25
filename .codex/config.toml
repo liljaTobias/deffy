@@ -1,0 +1,5 @@
+# Codex subagents inherit MCP servers from the parent session.
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.88", "--isolated", "--headless"]
+env_vars = ["PLAYWRIGHT_MCP_EXECUTABLE_PATH"]
