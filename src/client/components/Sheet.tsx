@@ -20,7 +20,7 @@ export const Sheet = ({ title, isBusy, onBack, onClose, children }: SheetProps) 
   const { t } = useTranslation()
   return (
     <dialog
-      className="m-auto w-[min(440px,100%)] rounded-[20px] bg-paper p-6 text-inherit backdrop:bg-[#27261d55] phone:mb-0 phone:w-full phone:max-w-none phone:rounded-b-none phone:pb-[calc(1.5rem+env(safe-area-inset-bottom))] [&>div]:mb-5"
+      className="m-auto w-[min(440px,100%)] rounded-[20px] bg-paper p-6 text-inherit backdrop:bg-[#27261d55] phone:mb-0 phone:w-full phone:max-w-none phone:rounded-b-none phone:pb-[calc(1.5rem+env(safe-area-inset-bottom))] phone:after:pointer-events-none phone:after:fixed phone:after:inset-x-0 phone:after:bottom-0 phone:after:h-2 phone:after:bg-paper [&>div]:mb-5"
       ref={handleDialogRef}
       closedby={isBusy ? 'none' : 'closerequest'}
       aria-labelledby="sheet-title"

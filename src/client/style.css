@@ -73,10 +73,6 @@
   input::placeholder {
     @apply text-muted;
   }
-  /* Give Safari a solid color to extend behind its bottom toolbar. */
-  dialog:modal::after {
-    @apply phone:pointer-events-none phone:fixed phone:inset-x-0 phone:bottom-0 phone:h-2 phone:bg-paper phone:content-[""];
-  }
   dialog label {
     @apply block text-[14px];
   }
