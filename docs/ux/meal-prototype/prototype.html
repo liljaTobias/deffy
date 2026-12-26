@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deffy · Logging prototypes</title>
+  <style>
+    @font-face {
+      font-family: Figtree;
+      src: url(data:font/woff2;base64,@figtree);
+    }
+    @font-face {
+      font-family: Fraunces;
+      src: url(data:font/woff2;base64,@fraunces);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --clay: #bc4e2c;
+      --paper: #faf8f0;
+      --line: #e3dfd2;
+      --muted: #706c61;
+      color: #292a21;
+      font:
+        16px Figtree,
+        sans-serif;
+      background: #e8e5db;
+    }
+    body {
+      margin: 0;
+    }
+    main,
+    .row,
+    button,
+    header,
+    footer,
+    summary,
+    .switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      gap: 23px;
+      padding: 12px 20px;
+    }
+    article {
+      flex: 1;
+      min-width: 0;
+    }
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 650;
+    }
+    h2,
+    .brand,
+    strong {
+      font:
+        550 26px Fraunces,
+        Georgia,
+        serif;
+      letter-spacing: -0.035em;
+      margin: 0;
+    }
+    .brand {
+      font-size: 30px;
+    }
+    em {
+      color: var(--clay);
+      font-style: normal;
+    }
+    b {
+      font-weight: 650;
+    }
+    small,
+    summary span,
+    aside {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      background: none;
+      border: none;
+      justify-content: center;
+      min-height: 44px;
+      font-weight: 650;
+      border-radius: 26px;
+      padding: 0 10px;
+    }
+    button:hover,
+    summary:hover {
+      background: #292a210b;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    svg {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+      stroke-width: 1.8;
+    }
+    .phone {
+      height: clamp(580px, calc(100dvh - 100px), 810px);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--paper);
+      border-radius: 29px;
+      overflow: hidden;
+      box-shadow:
+        0 6px 24px #44351814,
+        0 0 0 1px #38342615;
+    }
+    .scroll {
+      overflow: auto;
+      scrollbar-width: thin;
+      padding: 0 5% 16px;
+      flex: 1;
+    }
+    header {
+      height: 65px;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+    .balance {
+      text-align: center;
+      position: relative;
+      margin: 24px auto 16px;
+      font-size: 15px;
+      font-weight: 550;
+    }
+    .balance svg {
+      width: 76%;
+      height: auto;
+      max-width: 268px;
+      display: block;
+      margin: auto;
+    }
+    .balance div {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+    }
+    strong {
+      font-size: clamp(46px, 16vw, 62px);
+      display: block;
+      line-height: 1.08;
+    }
+    .stats {
+      text-align: center;
+      font-size: 14px;
+    }
+    .stats b {
+      margin-left: 3px;
+    }
+    .stats b:first-of-type {
+      border-right: 1px solid #ccc6b6;
+      margin-right: 10px;
+      padding-right: 12px;
+    }
+    .macros {
+      margin: 26px 0;
+      gap: 13px;
+      font-size: 14px;
+    }
+    .macros div {
+      flex: 1;
+    }
+    .macros b {
+      display: block;
+      margin-bottom: 4px;
+    }
+    .macros span {
+      font-size: 16px;
+      font-weight: 650;
+    }
+    i {
+      display: block;
+      background: var(--line);
+      border-radius: 9px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    i span {
+      display: block;
+      height: 5px;
+      border-radius: 9px;
+    }
+    .line,
+    footer {
+      border-top: 1px solid var(--line);
+    }
+    .link {
+      color: #a44021;
+    }
+    .heading {
+      margin: 16px 0 1px;
+      min-height: 44px;
+    }
+    .entry {
+      position: relative;
+    }
+    .entry:has(.shortcut) summary {
+      padding-right: 46px;
+    }
+    .shortcut {
+      position: absolute;
+      top: 10px;
+      right: -5px;
+      width: 44px;
+    }
+    .actions {
+      display: flex;
+      gap: 4px;
+      padding-bottom: 7px;
+    }
+    .actions button {
+      font-size: 14px;
+    }
+    .danger {
+      color: #96391d;
+      margin-left: auto;
+    }
+    .recent {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 10px auto;
+    }
+    section h2 {
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    section .choice {
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    details {
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+    summary {
+      list-style: none;
+      padding: 13px 0;
+      gap: 11px;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary div {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    summary span {
+      display: block;
+      margin-top: 3px;
+    }
+    summary > svg {
+      width: 17px;
+    }
+    details[open] summary > svg {
+      transform: rotate(180deg);
+    }
+    details small {
+      display: block;
+      padding: 0 0 6px;
+    }
+    .icon {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      background: #f4e7ca;
+      color: #966019;
+    }
+    .Salad {
+      background: #e6ead5;
+      color: #586731;
+    }
+    .Coffee {
+      background: #eee3d7;
+      color: #815531;
+    }
+    footer {
+      padding: 13px 5% 16px;
+      gap: 10px;
+    }
+    footer button {
+      flex: 1;
+      min-height: 50px;
+    }
+    footer .outline {
+      font-size: 16px;
+    }
+    .primary {
+      color: white;
+      background: var(--clay);
+      min-height: 50px;
+    }
+    .primary:hover {
+      background: #a44021;
+    }
+    footer .primary {
+      flex: 1.45;
+    }
+    footer .nav {
+      flex-direction: column;
+      font-size: 13px;
+      gap: 3px;
+    }
+    footer .add {
+      border-radius: 50%;
+      width: 54px;
+      height: 54px;
+      flex: none;
+    }
+    .add svg {
+      width: 28px;
+      height: 28px;
+    }
+    .shade {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: end;
+      background: #292a214f;
+    }
+    .shade:empty {
+      display: none;
+    }
+    section {
+      width: 100%;
+      background: var(--paper);
+      padding: 18px 5% 24px;
+      border-radius: 24px 24px 0 0;
+      max-height: 96%;
+      overflow: auto;
+    }
+    section .row {
+      margin-bottom: 14px;
+    }
+    section:focus {
+      outline: none;
+    }
+    section h2 {
+      flex: 1;
+    }
+    section .choice {
+      width: 100%;
+      border-radius: 0;
+      min-height: 57px;
+      justify-content: start;
+      padding: 0;
+      gap: 14px;
+    }
+    .choice svg:first-child {
+      color: var(--clay);
+    }
+    .choice svg:last-child {
+      margin-left: auto;
+      width: 17px;
+    }
+    form,
+    label {
+      display: grid;
+      gap: 15px;
+    }
+    label {
+      font-weight: 600;
+      gap: 6px;
+      min-width: 0;
+      font-size: 14px;
+    }
+    input,
+    textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #cec9b9;
+      background: #fffefa;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 450;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 110px;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    aside {
+      text-align: center;
+      margin: 3px 0 10px;
+    }
+    .switch {
+      display: none;
+    }
+    @media (max-width: 1090px) {
+      main {
+        padding: 0;
+        display: block;
+      }
+      article {
+        width: 100%;
+        max-width: 440px;
+        margin: auto;
+      }
+      article:not(.active),
+      article > .row,
+      aside {
+        display: none;
+      }
+      .phone {
+        height: calc(100dvh - 61px);
+        border-radius: 0;
+      }
+      .switch {
+        display: flex;
+        position: fixed;
+        bottom: 7px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #292a21;
+        color: white;
+        border-radius: 30px;
+        white-space: nowrap;
+        padding: 0 3px;
+        font-size: 14px;
+      }
+      .switch button {
+        min-width: 44px;
+      }
+    }
+    @media (max-width: 355px) {
+      footer button {
+        padding: 0 5px;
+        font-size: 14px;
+      }
+      .stats,
+      .macros small {
+        font-size: 12px;
+      }
+      strong {
+        font-size: 45px;
+      }
+    }
+  </style>
+  <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">@icons</svg>
+  <main></main>
+  <aside>
+    <a href="?empty">Try an empty diary</a> · <a href="?">Restore sample meals</a> · Sample
+    estimates only
+  </aside>
+  <div class="switch"></div>
+  <script>
+    const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#${name}" /></svg>`
+    const button = (action, symbol, label = '', style = '') =>
+      `<button type="button" class="${style}" data-action="${action}" aria-label="${label || action}">${symbol ? icon(symbol) : ''}${label}</button>`
+    const NAMES = { expand: '1 · Expand meal', quick: '2 · Repeat icon', more: '3 · More menu' }
+    const VARIANTS = Object.keys(NAMES)
+    const PARAMS = new URLSearchParams(location.search)
+    const SELECTED = VARIANTS.find(key => key === PARAMS.get('variant')) || 'expand'
+    const HISTORY = [
+      ['Eggs on sourdough', '08:20', 360, 18, 36, 16, 'Utensils'],
+      ['Tomato soup', '12:00', 240, 8, 34, 8, 'Soup'],
+    ]
+    const safe = value =>
+      String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+    const SAMPLE = [
+      ['Berry porridge', '08:15', 380, 15, 53, 12, 'Soup'],
+      ['Oat latte', '10:20', 140, 4, 22, 4, 'Coffee'],
+      ['Chicken salad', '12:35', 540, 49, 41, 20, 'Salad'],
+    ]
+    const MACRO_NAMES = ['Protein', 'Carbs', 'Fat']
+    const ARTICLES = {}
+    for (const key of VARIANTS) {
+      const article = document.createElement('article')
+      ARTICLES[key] = article
+      document.querySelector('main').append(article)
+      article.innerHTML = `<div class="row"><h1>${NAMES[key]}</h1>${button('Reset', 'RotateCcw', 'Reset')}</div><div class="phone"><div class="scroll"></div><footer></footer><div class="shade"></div></div>`
+      const scroll = article.querySelector('.scroll')
+      scroll.addEventListener(
+        'toggle',
+        event => {
+          if (event.target.open) {
+            event.target.scrollIntoView({ block: 'nearest' })
+          }
+        },
+        true,
+      )
+      const footer = article.querySelector('footer')
+      const shade = article.querySelector('.shade')
+      let meals, weight, water, exercise, isShowingProgress, opener
+      const reset = () => {
+        meals = PARAMS.has('empty') ? [] : SAMPLE.slice()
+        weight = undefined
+        water = exercise = 0
+        isShowingProgress = false
+        render()
+      }
+      const mealRow = ([name, time, calories, protein, carbs, fat, symbol], index) => {
+        const label = safe(name)
+        const isQuick = key === 'quick'
+        const isMore = key === 'more'
+        const shortcut = isQuick ? 'copy' : 'more'
+        const actions = isMore
+          ? ''
+          : `<div class="actions">
+          ${isQuick ? '' : button('copy' + index, 'Repeat2', 'Repeat', 'link')}
+          ${button('edit' + index, 'PenLine', 'Edit')}
+          ${button('delete' + index, 'Trash2', 'Delete', 'danger')}
+        </div>`
+        return `<div class="entry"><details>
+          <summary><div style="flex:none" class="icon ${symbol}">${icon(symbol)}</div>
+          <div><b>${label}</b><span>${time}</span></div>${calories} kcal ${key === 'expand' ? icon('ChevronDown') : ''}</summary>
+          <small>Protein ${protein} g · Carbs ${carbs} g · Fat ${fat} g</small>${actions}</details>
+          ${key === 'expand' ? '' : `<button class="shortcut ${isQuick ? 'link' : ''}" data-action="${shortcut}${index}" aria-label="${isQuick ? 'Repeat' : 'More actions for'} ${label}">${icon(isQuick ? 'Repeat2' : 'Ellipsis')}</button>`}
+          </div>`
+      }
+      const render = () => {
+        const sum = index => meals.reduce((total, row) => total + row[index], 0)
+        const kcal = sum(2)
+        const ticks = Array.from(
+          { length: 61 },
+          (_, i) =>
+            `<line x1="180" x2="180" y1="5" y2="${i % 5 ? 29 : 38}" transform="rotate(${i * 3 - 90} 180 180)" stroke="${i < Math.round((61 * kcal) / 2300) ? 'var(--clay)' : 'var(--line)'}" style="stroke-width:4.5" stroke-linecap="round"/>`,
+        ).join('')
+        scroll.innerHTML = `<header><div class="brand">Deffy<em>.</em></div><b>Today, 14 May</b></header>
+   <div class="balance"><svg viewBox="0 0 360 184" aria-hidden="true">${ticks}</svg><div><strong>${Math.abs(2300 - kcal).toLocaleString('en-GB')}</strong>kcal ${kcal > 2300 ? 'over goal' : 'remaining'}</div></div>
+   <div class="stats"><small>Consumed</small><b>${kcal.toLocaleString('en-GB')} kcal</b><small>Goal</small><b>2,300 kcal</b></div>
+   <div class="row macros">${MACRO_NAMES.map((name, i) => {
+     const goal = [130, 250, 80][i]
+     const value = +sum(i + 3).toFixed(1)
+     return `<div><b>${name}</b><span>${value}</span><small> / ${goal} g</small><i><span style="background:${['#737e48', '#cf9137', '#bc684e'][i]};width:${Math.min(100, (value / goal) * 100)}%"></span></i></div>`
+   }).join('')}</div>
+   ${
+     isShowingProgress
+       ? `<h2 class="heading">Progress</h2><p>Weight today · ${weight || '—'} kg</p><p>Water · ${water} ml</p><p>Exercise · ${exercise} min</p>`
+       : `
+   <h2 class="heading">Food diary</h2>
+   ${meals.length ? meals.map(mealRow).join('') : '<p>No meals yet</p>'}
+   ${button('history', 'History', 'Recent meals', 'recent')}
+   ${weight || water || exercise ? `<p>${[weight && weight + ' kg', water && water + ' ml water', exercise && exercise + ' min exercise'].filter(Boolean).join(' · ')}</p>` : ''}`
+   }`
+        footer.innerHTML =
+          button('diary', 'BookOpen', 'Diary', isShowingProgress ? 'nav' : 'nav link') +
+          button('Add', 'Plus', '', 'primary add') +
+          button(
+            'progress',
+            'ChartNoAxesCombined',
+            'Progress',
+            isShowingProgress ? 'nav link' : 'nav',
+          )
+      }
+      const close = () => {
+        shade.replaceChildren()
+        scroll.inert = footer.inert = false
+        opener?.focus()
+      }
+      const sheet = (title, body, back) => {
+        if (!shade.childElementCount) {
+          opener = document.activeElement
+        }
+        scroll.inert = footer.inert = true
+        shade.innerHTML = `<section role="dialog" aria-label="${title}"><div class="row">${back ? button('Back', 'ChevronLeft') : ''}<h2>${title}</h2>${button('Close', 'X')}</div>${body}</section>`
+        const previous = shade.querySelector('[data-action="Back"]')
+        if (previous) {
+          previous.onclick = back
+        }
+        const section = shade.firstElementChild
+        section.tabIndex = -1
+        ;(shade.querySelector('input,textarea') || section).focus()
+      }
+      const choice = (action, symbol, label) =>
+        `<button class="choice line" data-action="${action}">${icon(symbol)}${safe(label)}${icon('ChevronRight')}</button>`
+      const menu = () =>
+        sheet(
+          'Add to 14 May',
+          choice('ai', 'Sparkles', 'Estimate meal with AI') +
+            choice('manual', 'PenLine', 'Enter meal manually') +
+            choice('weight', 'Scale', weight ? 'Edit weight' : 'Log weight') +
+            choice('water', 'Droplets', 'Water') +
+            choice('exercise', 'Footprints', 'Exercise'),
+        )
+      const field = (label, value = '', type = 'number') =>
+        `<label>${label}<input required type="${type}" value="${safe(value)}" ${type === 'number' ? 'min="0" step="0.1" inputmode="decimal"' : type === 'text' ? 'maxlength="120" pattern=".*\\S.*"' : ''}></label>`
+      const form = (title, fields, save, submit, previous = menu) => {
+        sheet(title, `<form>${fields}<button class="primary">${save}</button></form>`, previous)
+        shade.querySelector('form').onsubmit = event => {
+          event.preventDefault()
+          submit(
+            ...Array.from(event.currentTarget.querySelectorAll('input,textarea'), input =>
+              input.type === 'number' ? input.valueAsNumber : input.value.trim(),
+            ),
+          )
+        }
+      }
+      const saved = () => {
+        close()
+        render()
+        scroll.scrollTop = scroll.scrollHeight
+      }
+      const meal = (title, values = ['', '14:15'], previous = menu, editIndex) => {
+        const [name, time, kcal, p, c, f, symbol = 'Utensils'] = values
+        form(
+          title,
+          (title === 'Review estimate'
+            ? '<small>Sample estimate · Adjust the values before saving.</small>'
+            : '') +
+            field('Meal name', name, 'text') +
+            '<div class="fields">' +
+            field('Time', time, 'time') +
+            field('Calories (kcal)', kcal) +
+            field('Protein (g)', p) +
+            field('Carbs (g)', c) +
+            field('Fat (g)', f) +
+            '</div>',
+          'Save meal',
+          (...row) => {
+            if (editIndex === undefined) {
+              meals.push([...row, symbol])
+            } else {
+              meals[editIndex] = [...row, symbol]
+            }
+            meals.sort((a, b) => a[1].localeCompare(b[1]))
+            isShowingProgress = false
+            saved()
+          },
+          previous,
+        )
+      }
+      const describe = (draft = '') =>
+        form(
+          'Estimate with AI',
+          `<label>What did you eat?<textarea required maxlength="120" placeholder="Two eggs on toast with butter">${safe(draft)}</textarea></label><small>Prototype · Uses sample nutrition for any description.</small>`,
+          'Estimate nutrition',
+          description => {
+            if (!description) {
+              shade.querySelector('textarea').focus()
+              return
+            }
+            meal('Review estimate', [description, '14:15', 340, 18, 31, 16], () =>
+              describe(description),
+            )
+          },
+        )
+      const recent = () =>
+        sheet(
+          'Recent meals',
+          '<small>Yesterday · 13 May</small>' +
+            HISTORY.map(([name, , calories, , , , symbol], index) =>
+              choice('past' + index, symbol, name + ' · ' + calories + ' kcal'),
+            ).join(''),
+        )
+      const more = index =>
+        sheet(
+          safe(meals[index][0]),
+          choice('copy' + index, 'Repeat2', 'Repeat') +
+            choice('edit' + index, 'PenLine', 'Edit') +
+            choice('delete' + index, 'Trash2', 'Delete'),
+        )
+      const measure = kind => {
+        const [title, label, value] = {
+          weight: [weight ? 'Edit weight' : 'Log weight', 'Weight (kg)', weight],
+          water: ['Log water', 'Water (ml)', 250],
+          exercise: ['Log exercise', 'Exercise (min)', 30],
+        }[kind]
+        form(title, '<small>Today, 14 May</small>' + field(label, value), 'Save', number => {
+          if (kind === 'weight') {
+            weight = number
+          }
+          if (kind === 'water') {
+            water += number
+          }
+          if (kind === 'exercise') {
+            exercise += number
+          }
+          saved()
+        })
+        shade.querySelector('input').min = '0.1'
+      }
+      article.onclick = event => {
+        if (event.target === shade) return close()
+        const action = event.target.closest('button')?.dataset.action
+        if (!action) return
+        if (action === 'Reset') {
+          close()
+          reset()
+          scroll.scrollTop = 0
+        }
+        if (action === 'Close') {
+          close()
+        }
+        if (action === 'Add') {
+          menu()
+        }
+        if (action === 'ai') {
+          describe()
+        }
+        if (action === 'manual') {
+          meal('Add manually')
+        }
+        if (action === 'history') {
+          recent()
+        }
+        if (['water', 'weight', 'exercise'].includes(action)) {
+          measure(action)
+        }
+        if (action === 'progress' || action === 'diary') {
+          isShowingProgress = action === 'progress'
+          render()
+          scroll.scrollTop = 0
+        }
+        const match = action.match(/^(copy|edit|delete|more|past)([0-9]+)$/)
+        if (!match) return
+        const index = Number(match[2])
+        const previous = key === 'more' ? () => more(index) : null
+        if (match[1] === 'more') return more(index)
+        if (match[1] === 'edit') return meal('Edit meal', meals[index], previous, index)
+        if (match[1] === 'delete') {
+          if (confirm('Delete ' + meals[index][0] + '?')) {
+            meals.splice(index, 1)
+            saved()
+          }
+          return
+        }
+        const isPast = match[1] === 'past'
+        const row = (isPast ? HISTORY : meals)[index].slice()
+        row[1] = '14:15'
+        meal('Repeat meal', row, isPast ? recent : previous)
+      }
+      article.onkeydown = event => {
+        if (event.key === 'Escape') {
+          close()
+        }
+      }
+      reset()
+    }
+    const BAR = document.querySelector('.switch')
+    const show = key => {
+      for (const id in ARTICLES) {
+        ARTICLES[id].classList.toggle('active', id === key)
+      }
+      BAR.innerHTML =
+        button('Previous', 'ChevronLeft') + NAMES[key] + button('Next', 'ChevronRight')
+    }
+    const toggle = direction => {
+      const current = VARIANTS.findIndex(key => ARTICLES[key].classList.contains('active'))
+      const key = VARIANTS[(current + direction + VARIANTS.length) % VARIANTS.length]
+      show(key)
+      const url = new URL(location.href)
+      url.searchParams.set('variant', key)
+      try {
+        history.replaceState(null, '', url)
+      } catch {}
+    }
+    BAR.onclick = event => {
+      const action = event.target.closest('button')?.dataset.action
+      if (action) {
+        toggle(action === 'Previous' ? -1 : 1)
+      }
+    }
+    document.onkeydown = event => {
+      if (event.target.matches('input,textarea,[contenteditable]')) return
+      if (
+        ['ArrowRight', 'ArrowLeft'].includes(event.key) &&
+        matchMedia('(max-width:1090px)').matches
+      ) {
+        toggle(event.key === 'ArrowLeft' ? -1 : 1)
+      }
+    }
+    show(SELECTED)
+  </script>
+</html>
