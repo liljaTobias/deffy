@@ -123,15 +123,13 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
                 <History size={18} />
                 {t('log.recent')}
               </button>
-              <div className="mt-5 stacked:fixed stacked:inset-x-0 stacked:bottom-0 stacked:border-t stacked:border-line stacked:bg-paper stacked:pt-3 stacked:pb-[calc(14px+env(safe-area-inset-bottom))]">
-                <button
-                  className="save mx-auto flex h-13 justify-center gap-2 rounded-full px-6 stacked:size-14 stacked:p-0"
-                  onClick={() => setSheet({ mode: 'add' })}
-                >
-                  <Plus size={26} />
-                  <span className="stacked:sr-only">{t('log.add')}</span>
-                </button>
-              </div>
+              <button
+                className="save mx-auto mt-5 flex h-13 justify-center gap-2 rounded-full px-6 stacked:fixed stacked:inset-x-0 stacked:bottom-[calc(16px+env(safe-area-inset-bottom))] stacked:size-14 stacked:p-0 stacked:shadow-lg stacked:shadow-ink/20"
+                onClick={() => setSheet({ mode: 'add' })}
+              >
+                <Plus size={26} />
+                <span className="stacked:sr-only">{t('log.add')}</span>
+              </button>
             </section>
           </>
         )}
