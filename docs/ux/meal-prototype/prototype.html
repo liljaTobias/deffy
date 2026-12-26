@@ -499,7 +499,7 @@
      isShowingProgress
        ? `<h2 class="heading">Progress</h2><p>Weight today · ${weight || '—'} kg</p><p>Water · ${water} ml</p><p>Exercise · ${exercise} min</p>`
        : `
-   <div class="row heading"><h2>Food diary</h2>${isDirect ? button('repeat', 'Repeat2', 'Repeat', 'outline') : ''}</div>
+   <div class="row heading"><h2>Food diary</h2>${button('repeat', 'Repeat2', 'Repeat', 'outline')}</div>
    ${meals.map(([name, time, cal, p, c, f, symbol]) => `<details><summary><div style="flex:none" class="icon ${symbol}">${icon(symbol)}</div><div><b>${safe(name)}</b><span>${time}</span></div>${cal} kcal ${icon('ChevronDown')}</summary><small>Protein ${p} g · Carbs ${c} g · Fat ${f} g</small></details>`).join('')}
    ${!isDirect && (weight || water || exercise) ? `<p>${[weight && weight + ' kg', water && water + ' ml water', exercise && exercise + ' min exercise'].filter(Boolean).join(' · ')}</p>` : ''}`
    }`
@@ -541,7 +541,6 @@
           'Add to 14 May',
           choice('ai', 'Sparkles', 'Estimate meal with AI') +
             choice('manual', 'PenLine', 'Enter meal manually') +
-            choice('repeat', 'Repeat2', 'Repeat a meal') +
             choice('weight', 'Scale', weight ? 'Edit weight' : 'Log weight') +
             choice('water', 'Droplets', 'Water') +
             choice('exercise', 'Footprints', 'Exercise'),
@@ -613,7 +612,6 @@
               choice('copy' + i, symbol, name + ' · ' + cal + ' kcal'),
             )
             .join(''),
-          back,
         )
       const overview = () =>
         sheet(
