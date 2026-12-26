@@ -30,6 +30,8 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
     date,
     formatted,
     offset,
+    isToday,
+    isNavigating,
     navigate,
     meals,
     hasFailed,
@@ -58,17 +60,21 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
         <div className="brand text-[42px] phone:text-[30px]">
           Deffy<span className="text-clay">.</span>
         </div>
-        <nav className="absolute left-1/2 flex -translate-x-1/2 items-center phone:static phone:translate-none [&_svg]:w-[19px]">
+        <nav
+          aria-busy={isNavigating}
+          className="group absolute left-1/2 flex -translate-x-1/2 items-center phone:static phone:translate-none [&_svg]:w-[19px]"
+        >
           <button aria-label={t('day.previous')} onClick={() => navigate(offset - 1)}>
             <ChevronLeft />
           </button>
           <button
-            className="block min-w-[190px] rounded-xl text-[18px] phone:min-w-0 phone:text-[14px] tiny:text-[13px] tiny:leading-[1.15] tiny:[&_b]:hidden"
+            className="relative block min-w-[190px] rounded-xl text-[18px] phone:min-w-0 phone:text-[14px] tiny:text-[13px] tiny:leading-[1.15] tiny:[&_b]:hidden"
             onClick={() => navigate(0)}
             aria-label={t('day.today')}
           >
-            {offset === 0 && <b>{t('day.today')}, </b>}
+            {isToday && <b>{t('day.today')}, </b>}
             {formatted}
+            <span className="absolute inset-x-1/4 bottom-0 h-0.5 bg-clay opacity-0 transition-opacity group-aria-busy:opacity-100 group-aria-busy:delay-300" />
           </button>
           <button aria-label={t('day.next')} onClick={() => navigate(offset + 1)}>
             <ChevronRight />
@@ -78,7 +84,10 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
           <Settings2 />
         </button>
       </header>
-      <main className="mt-[clamp(50px,9vh,105px)] grid grid-cols-[46%_54%] stacked:mt-8 stacked:block stacked:max-w-[540px] stacked:pb-[calc(116px+env(safe-area-inset-bottom))]">
+      <main
+        inert={isNavigating}
+        className="mt-[clamp(50px,9vh,105px)] grid grid-cols-[46%_54%] stacked:mt-8 stacked:block stacked:max-w-[540px] stacked:pb-[calc(116px+env(safe-area-inset-bottom))]"
+      >
         {hasFailed && (
           <div role="alert">
             {t('error.failed')}

@@ -25,20 +25,23 @@ export const useDay = () => {
   const today = useSyncExternalStore(subscribeToFocus, getToday)
   const [offset, setOffset] = useState(0)
   const [day, setDay] = useState<{ date: string; meals: Meal[] | 'failed' }>()
-  const [attempt, setAttempt] = useState(0)
+  const loadedDate = day?.date
   const [isDeleting, setDeleting] = useState(false)
 
   const selected = new Date(today)
   const currentYear = selected.getFullYear()
   selected.setDate(selected.getDate() + offset)
   const date = selected.toLocaleDateString('sv-SE')
-  const formatted = selected.toLocaleDateString(i18n.language, {
+  const isNavigating = day !== undefined && day.meals !== 'failed' && day.date !== date
+  const displayed = isNavigating ? new Date(day.date + 'T00:00:00') : selected
+  const formatted = displayed.toLocaleDateString(i18n.language, {
     day: 'numeric',
     month: 'long',
-    year: selected.getFullYear() !== currentYear ? 'numeric' : undefined,
+    year: displayed.getFullYear() !== currentYear ? 'numeric' : undefined,
   })
 
   useEffect(() => {
+    if (loadedDate === date) return
     let isActive = true
     const loadMeals = async () => {
       try {
@@ -56,7 +59,7 @@ export const useDay = () => {
     return () => {
       isActive = false
     }
-  }, [date, attempt])
+  }, [date, loadedDate])
 
   const update = (change: MealChange) => {
     setDay(current =>
@@ -76,26 +79,17 @@ export const useDay = () => {
     }
   }
 
-  const navigate = (nextOffset: number) => {
-    if (nextOffset === offset) return
-    setDay(undefined)
-    setOffset(nextOffset)
-  }
-
-  const handleRetry = () => {
-    setDay(undefined)
-    setAttempt(n => n + 1)
-  }
-
-  const result = day?.date === date ? day.meals : undefined
+  const result = loadedDate === date || isNavigating ? day?.meals : undefined
   return {
     date,
     formatted,
     offset,
-    navigate,
+    isToday: displayed.getTime() === today,
+    isNavigating,
+    navigate: setOffset,
     meals: result === 'failed' ? undefined : result,
     hasFailed: result === 'failed',
-    handleRetry,
+    handleRetry: () => setDay(undefined),
     update,
     remove,
     isDeleting,
