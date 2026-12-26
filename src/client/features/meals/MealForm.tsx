@@ -57,7 +57,7 @@ export const MealForm = ({
 
   if (isNew && !method) {
     return (
-      <Sheet title={t('log.add')} isBusy={isBusy} onClose={onClose}>
+      <Sheet isFullWidthOnPhone title={t('log.add')} isBusy={isBusy} onClose={onClose}>
         <div className="grid [&_button]:flex [&_button]:min-h-15 [&_button]:gap-3 [&_button]:rounded-none [&_button]:border-t [&_button]:border-line [&_button]:font-semibold">
           <button onClick={() => setMethod('ai')}>
             <Sparkles className="text-clay" />
