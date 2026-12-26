@@ -1,5 +1,15 @@
 import { clsx } from 'clsx'
-import { Apple, Coffee, Salad, Soup, Utensils, ChevronDown } from 'lucide-react'
+import {
+  Apple,
+  Coffee,
+  PenLine,
+  Repeat2,
+  Trash2,
+  Salad,
+  Soup,
+  Utensils,
+  ChevronDown,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { MACROS } from '../../../shared/meals'
@@ -16,9 +26,9 @@ const getIcon = (name: string) => {
   return 'meal'
 }
 
-type MealRowProps = { meal: Meal; onEdit: () => void; onRemove: () => void }
+type MealRowProps = { meal: Meal; onRepeat: () => void; onEdit: () => void; onRemove: () => void }
 
-export const MealRow = ({ meal, onEdit, onRemove }: MealRowProps) => {
+export const MealRow = ({ meal, onRepeat, onEdit, onRemove }: MealRowProps) => {
   const { t, i18n } = useTranslation()
   const icon = getIcon(meal.name.toLowerCase())
   const Icon = ICONS[icon]
@@ -69,11 +79,17 @@ export const MealRow = ({ meal, onEdit, onRemove }: MealRowProps) => {
             ))}
           </div>
         )}
-        <div className="flex w-full gap-4 [&_button]:rounded-lg [&_button]:px-2 [&_button]:font-semibold">
+        <div className="flex w-full flex-wrap gap-1 [&_button]:flex [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:px-2 [&_button]:font-semibold">
+          <button className="text-clay" onClick={onRepeat}>
+            <Repeat2 size={18} />
+            {t('log.repeatAction')}
+          </button>
           <button className="text-ink" onClick={onEdit}>
+            <PenLine size={17} />
             {t('log.edit')}
           </button>
-          <button className="text-danger" onClick={onRemove}>
+          <button className="ml-auto text-danger" onClick={onRemove}>
+            <Trash2 size={17} />
             {t('log.delete')}
           </button>
         </div>

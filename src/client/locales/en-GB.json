@@ -29,7 +29,11 @@
     "edit": "Edit",
     "delete": "Delete",
     "confirm": "Delete “{{name}}”?",
-    "time": "Time"
+    "time": "Time",
+    "repeatAction": "Repeat",
+    "name": "Meal name",
+    "manual": "Enter manually",
+    "back": "Back"
   },
   "settings": {
     "title": "Settings",
@@ -56,15 +60,15 @@
     "limited": "Gemini limit reached. Try again later.",
     "timeout": "Gemini took too long to respond. Try again.",
     "estimateFailed": "Could not estimate this meal. Add more detail and try again.",
-    "estimate": "Estimate with Gemini",
+    "estimate": "Estimate with AI",
     "loading": "Estimating…",
-    "manual": "You can also enter the nutrition values manually.",
-    "back": "Back to manual entry",
+    "back": "Back to description",
     "title": "AI estimate",
     "food": "Food",
     "portion": "Amount",
     "uncertain": "Uncertain amount. Check this portion.",
     "remove": "Remove {{name}}",
-    "amount": "Enter a positive amount up to 99,999."
+    "amount": "Enter a positive amount up to 99,999.",
+    "describe": "Describe your meal"
   }
 }
