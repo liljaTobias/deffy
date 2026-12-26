@@ -29,7 +29,11 @@
     "edit": "Redigera",
     "delete": "Ta bort",
     "confirm": "Ta bort måltiden ”{{name}}”?",
-    "time": "Tid"
+    "time": "Tid",
+    "repeatAction": "Upprepa",
+    "name": "Måltidens namn",
+    "manual": "Fyll i manuellt",
+    "back": "Tillbaka"
   },
   "settings": {
     "title": "Inställningar",
@@ -58,13 +62,13 @@
     "estimateFailed": "Kunde inte uppskatta måltiden. Förtydliga beskrivningen och försök igen.",
     "estimate": "Uppskatta med AI",
     "loading": "Uppskattar…",
-    "manual": "Du kan också fylla i näringsvärdena själv.",
-    "back": "Tillbaka till manuell inmatning",
+    "back": "Tillbaka till beskrivningen",
     "title": "AI-uppskattning",
     "food": "Livsmedel",
     "portion": "Mängd",
     "uncertain": "Osäker mängd. Kontrollera portionen.",
     "remove": "Ta bort {{name}}",
-    "amount": "Ange en mängd över noll, högst 99 999."
+    "amount": "Ange en mängd över noll, högst 99 999.",
+    "describe": "Beskriv din måltid"
   }
 }

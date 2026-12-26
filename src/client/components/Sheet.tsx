@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronLeft, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { ReactNode } from 'react'
@@ -11,11 +11,12 @@ const handleDialogRef = (dialog: HTMLDialogElement) => {
 type SheetProps = {
   title: string
   isBusy: boolean
+  onBack?: () => void
   onClose: () => void
   children: ReactNode
 }
 
-export const Sheet = ({ title, isBusy, onClose, children }: SheetProps) => {
+export const Sheet = ({ title, isBusy, onBack, onClose, children }: SheetProps) => {
   const { t } = useTranslation()
   return (
     <dialog
@@ -32,7 +33,14 @@ export const Sheet = ({ title, isBusy, onClose, children }: SheetProps) => {
       }}
     >
       <div className="flex items-center justify-between">
-        <h2 id="sheet-title">{title}</h2>
+        {onBack && (
+          <button disabled={isBusy} aria-label={t('log.back')} onClick={onBack}>
+            <ChevronLeft />
+          </button>
+        )}
+        <h2 className="flex-1" id="sheet-title">
+          {title}
+        </h2>
         <button disabled={isBusy} aria-label={t('settings.close')} onClick={onClose}>
           <X />
         </button>

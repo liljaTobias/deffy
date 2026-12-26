@@ -30,7 +30,7 @@ const ESTIMATE = {
 }
 const GOALS = { calories: null, protein: null, carbs: null, fat: null }
 
-const startEstimate = async (t: TestContext, shouldFail = false) => {
+const openDiary = async (t: TestContext, shouldFail = false) => {
   const estimates: unknown[] = []
   const saves: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
@@ -65,9 +65,18 @@ const startEstimate = async (t: TestContext, shouldFail = false) => {
   })
 
   render(<Dashboard username="Test" initialGoals={GOALS} onSignOut={() => {}} />)
-  enter(await screen.findByLabelText(I18N.t('log.entry')), DRAFT)
+  await screen.findByRole('button', { name: I18N.t('log.add') })
+  assert.equal(screen.queryByRole('textbox'), null)
+  return { estimates, saves }
+}
+
+const startEstimate = async (t: TestContext, shouldFail = false) => {
+  const { estimates, saves } = await openDiary(t, shouldFail)
   click(I18N.t('log.add'))
+  click(I18N.t('ai.estimate'))
   const form = within(screen.getByRole('dialog'))
+  enter(form.getByLabelText(I18N.t('log.entry')), DRAFT)
+  assert.equal(form.queryByLabelText(I18N.t('log.calories')), null)
   click(I18N.t('ai.estimate'))
   if (shouldFail) {
     assert.equal((await form.findByRole('alert')).textContent, I18N.t('ai.timeout'))
@@ -82,6 +91,48 @@ const startEstimate = async (t: TestContext, shouldFail = false) => {
 
 for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': sv })) {
   const separator = locale === 'sv-SE' ? ',' : '.'
+  test(locale + ' opens manual entry without a description or an estimate', async t => {
+    await I18N.changeLanguage(locale)
+    const { estimates, saves } = await openDiary(t)
+    click(log.add)
+    const form = within(screen.getByRole('dialog'))
+    assert.equal(form.queryByRole('textbox'), null)
+    assert.equal(form.queryByText(log.repeatAction), null)
+    click(log.manual)
+    form.getByLabelText(log.name)
+    form.getByLabelText(log.calories)
+    assert.equal(form.queryByText(ai.estimate), null)
+    click(log.back)
+    form.getByText(ai.estimate)
+    assert.deepEqual(estimates, [])
+    assert.deepEqual(saves, [])
+  })
+
+  test(locale + ' repeats an expanded meal as an editable copy', async t => {
+    await I18N.changeLanguage(locale)
+    const { saves } = await openDiary(t)
+    const summary = screen.getByText('Milk').closest('summary')
+    assert.ok(summary)
+    summary.click()
+    click(log.repeatAction)
+    const form = within(screen.getByRole('dialog'))
+    assert.equal(form.getByLabelText(log.name), form.getByDisplayValue('Milk'))
+    enter(form.getByLabelText(log.name), 'More milk')
+    assert.equal(saves.length, 0)
+    click(log.save)
+    await screen.findByText('More milk')
+    screen.getByText('Milk')
+    assert.equal(saves.length, 1)
+    assert.partialDeepStrictEqual(saves[0], {
+      source: 'repeat',
+      name: 'More milk',
+      calories: 60,
+      protein: 3,
+      carbs: 5,
+      fat: 3,
+    })
+  })
+
   test(
     locale + ' saves the reviewed foods once and updates daily intake after confirmation',
     async t => {
@@ -136,6 +187,7 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
   test(locale + ' saves the draft manually after an estimate fails', async t => {
     await I18N.changeLanguage(locale)
     const { estimates, saves, form } = await startEstimate(t, true)
+    click(log.manual)
     enter(form.getByLabelText(log.calories), '220')
     enter(form.getByLabelText(day.protein + ' (g)'), '10' + separator + '5')
     enter(form.getByLabelText(day.carbs + ' (g)'), '27')

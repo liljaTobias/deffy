@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronLeft, ChevronRight, Settings2, Utensils } from 'lucide-react'
+import { ChevronLeft, ChevronRight, History, Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -105,47 +105,32 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
               onConfigure={() => setSheet({ mode: 'settings' })}
             />
             <section className="min-w-0 pl-[12%] stacked:pt-6 stacked:pl-0">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <h2>{t('log.title')}</h2>
-                <button
-                  className="secondary text-sm font-semibold"
-                  onClick={() => setSheet({ mode: 'recent' })}
-                >
-                  {t('log.repeat')}
-                </button>
-              </div>
+              <h2 className="mb-2.5">{t('log.title')}</h2>
               {meals.length === 0 && <p className="py-8">{t('log.empty')}</p>}
               {meals.map(meal => (
                 <MealRow
                   key={meal.id}
                   meal={meal}
+                  onRepeat={() => setSheet({ mode: 'repeat', meal })}
                   onEdit={() => setSheet({ mode: 'edit', meal })}
                   onRemove={() => handleDeleteMeal(meal)}
                 />
               ))}
-              <div className="mt-8 stacked:fixed stacked:bottom-0 stacked:left-0 stacked:w-full stacked:bg-paper stacked:px-[5%] stacked:pt-2.5 stacked:pb-[calc(14px+env(safe-area-inset-bottom))]">
-                <form
-                  className="flex items-center gap-3.5 rounded-[32px] border border-[#d5cdbc] bg-[#fffefa] py-[9px] pr-2.5 pl-5 text-muted focus-within:border-clay stacked:mx-auto stacked:max-w-[540px]"
-                  onSubmit={event => {
-                    event.preventDefault()
-                    setSheet({ mode: 'add' })
-                  }}
+              <button
+                className="mx-auto mt-2 flex gap-2 px-4 text-sm font-semibold text-muted"
+                onClick={() => setSheet({ mode: 'recent' })}
+              >
+                <History size={18} />
+                {t('log.recent')}
+              </button>
+              <div className="mt-5 stacked:fixed stacked:inset-x-0 stacked:bottom-0 stacked:border-t stacked:border-line stacked:bg-paper stacked:pt-3 stacked:pb-[calc(14px+env(safe-area-inset-bottom))]">
+                <button
+                  className="save mx-auto flex h-13 gap-2 rounded-full px-6 stacked:size-14 stacked:p-0"
+                  onClick={() => setSheet({ mode: 'add' })}
                 >
-                  <Utensils size={20} />
-                  <input
-                    className="min-w-0 flex-1 text-ink outline-none"
-                    required
-                    maxLength={500}
-                    pattern=".*\S.*"
-                    value={draft}
-                    onChange={event => setDraft(event.target.value)}
-                    placeholder={t('log.entry')}
-                    aria-label={t('log.entry')}
-                  />
-                  <button className="save rounded-full" aria-label={t('log.add')}>
-                    <ArrowUp />
-                  </button>
-                </form>
+                  <Plus size={26} />
+                  <span className="stacked:sr-only">{t('log.add')}</span>
+                </button>
               </div>
             </section>
           </>
