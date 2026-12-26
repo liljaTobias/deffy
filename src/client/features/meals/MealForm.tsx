@@ -7,6 +7,7 @@ import { Sheet } from '@/components/Sheet'
 import { NutritionFields } from '@/features/nutrition/NutritionFields'
 import { readNutrition } from '@/features/nutrition/readNutrition'
 
+import { Library } from './Library'
 import { Review } from './Review'
 import { useEstimate } from './useEstimate'
 
@@ -57,7 +58,7 @@ export const MealForm = ({
 
   if (isNew && !method) {
     return (
-      <Sheet title={t('log.add')} isBusy={isBusy} onClose={onClose}>
+      <Library date={date} isDeleting={isDeleting} onSave={onSave} onClose={onClose}>
         <div className="grid [&_button]:flex [&_button]:min-h-15 [&_button]:gap-3 [&_button]:rounded-none [&_button]:border-t [&_button]:border-line [&_button]:font-semibold">
           <button onClick={() => setMethod('ai')}>
             <Sparkles className="text-clay" />
@@ -70,7 +71,7 @@ export const MealForm = ({
             <ChevronRight className="ml-auto" size={18} />
           </button>
         </div>
-      </Sheet>
+      </Library>
     )
   }
 

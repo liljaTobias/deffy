@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, History, Plus, Settings2 } from 'lucide-reac
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Library } from '@/features/meals/Library'
 import { MealForm } from '@/features/meals/MealForm'
 import { MealRow } from '@/features/meals/MealRow'
 import { RecentMeals } from '@/features/meals/RecentMeals'
@@ -13,7 +14,11 @@ import { useDay } from './useDay'
 import type { Goals, Meal } from '../../../shared/model'
 import type { MealFormMode } from '@/features/meals/MealForm'
 
-type Sheet = MealFormMode | { mode: 'recent' } | { mode: 'settings' }
+type Sheet =
+  | MealFormMode
+  | { mode: 'bookmark'; meal: Meal }
+  | { mode: 'recent' }
+  | { mode: 'settings' }
 
 type DashboardProps = {
   username: string
@@ -111,6 +116,7 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
                 <MealRow
                   key={meal.id}
                   meal={meal}
+                  onBookmark={() => setSheet({ mode: 'bookmark', meal })}
                   onRepeat={() => setSheet({ mode: 'repeat', meal })}
                   onEdit={() => setSheet({ mode: 'edit', meal })}
                   onRemove={() => handleDeleteMeal(meal)}
@@ -147,17 +153,29 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
           onClose={handleClose}
         />
       )}
-      {sheet && sheet.mode !== 'settings' && sheet.mode !== 'recent' && (
-        <MealForm
-          {...sheet}
+      {sheet?.mode === 'bookmark' && (
+        <Library
+          diary={sheet.meal}
           date={date}
-          draft={draft}
-          onDraftChange={setDraft}
-          onSave={update}
           isDeleting={isDeleting}
+          onSave={update}
           onClose={handleClose}
         />
       )}
+      {sheet &&
+        sheet.mode !== 'bookmark' &&
+        sheet.mode !== 'settings' &&
+        sheet.mode !== 'recent' && (
+          <MealForm
+            {...sheet}
+            date={date}
+            draft={draft}
+            onDraftChange={setDraft}
+            onSave={update}
+            isDeleting={isDeleting}
+            onClose={handleClose}
+          />
+        )}
     </>
   )
 }

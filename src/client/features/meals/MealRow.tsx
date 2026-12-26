@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import {
   Apple,
+  Bookmark,
   Coffee,
   PenLine,
   Repeat2,
@@ -26,9 +27,15 @@ const getIcon = (name: string) => {
   return 'meal'
 }
 
-type MealRowProps = { meal: Meal; onRepeat: () => void; onEdit: () => void; onRemove: () => void }
+type MealRowProps = {
+  meal: Meal
+  onBookmark: () => void
+  onRepeat: () => void
+  onEdit: () => void
+  onRemove: () => void
+}
 
-export const MealRow = ({ meal, onRepeat, onEdit, onRemove }: MealRowProps) => {
+export const MealRow = ({ meal, onBookmark, onRepeat, onEdit, onRemove }: MealRowProps) => {
   const { t, i18n } = useTranslation()
   const icon = getIcon(meal.name.toLowerCase())
   const Icon = ICONS[icon]
@@ -87,6 +94,10 @@ export const MealRow = ({ meal, onRepeat, onEdit, onRemove }: MealRowProps) => {
           <button className="text-ink" onClick={onEdit}>
             <PenLine size={17} />
             {t('log.edit')}
+          </button>
+          <button className="text-ink" onClick={onBookmark}>
+            <Bookmark size={17} />
+            {t('editor.save')}
           </button>
           <button className="ml-auto text-danger" onClick={onRemove}>
             <Trash2 size={17} />

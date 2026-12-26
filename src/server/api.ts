@@ -9,6 +9,7 @@ import { CREDENTIALS, DATE, MEAL_INPUT, SETTINGS } from '../shared/model'
 import { verifyCredentials } from './accounts'
 import { aiRoutes } from './ai'
 import { GOALS, ITEMS, MEALS, SESSIONS, USERS } from './db'
+import { libraryRoutes } from './library'
 
 import type { Food, Meal } from '../shared/model'
 import type { Store } from './db'
@@ -141,6 +142,7 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     })
     res.json(data)
   })
+  api.use('/library', libraryRoutes(db))
   api.use(ai)
   const listMeals = (userId: number, day?: string) => {
     const owner = eq(MEALS.userId, userId)
