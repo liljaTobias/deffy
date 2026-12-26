@@ -42,13 +42,13 @@
       gap: 8px;
     }
     main {
-      max-width: 880px;
+      max-width: 1280px;
       margin: auto;
-      gap: 36px;
+      gap: 23px;
       padding: 12px 20px;
     }
     article {
-      width: 50%;
+      flex: 1;
       min-width: 0;
     }
     h1 {
@@ -205,15 +205,6 @@
     footer {
       border-top: 1px solid var(--line);
     }
-    .weight {
-      border-bottom: 1px solid var(--line);
-      padding: 4px 0;
-    }
-    .weight button {
-      padding: 0;
-      font-size: 15px;
-    }
-    .weight button:first-child,
     .link {
       color: #a44021;
     }
@@ -221,10 +212,42 @@
       margin: 16px 0 1px;
       min-height: 44px;
     }
-    .outline {
-      border: 1px solid #cfcabb;
+    .entry {
+      position: relative;
+    }
+    .entry:has(.shortcut) summary {
+      padding-right: 46px;
+    }
+    .shortcut {
+      position: absolute;
+      top: 10px;
+      right: -5px;
+      width: 44px;
+    }
+    .actions {
+      display: flex;
+      gap: 4px;
+      padding-bottom: 7px;
+    }
+    .actions button {
       font-size: 14px;
-      padding: 0 15px;
+    }
+    .danger {
+      color: #96391d;
+      margin-left: auto;
+    }
+    .recent {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 10px auto;
+    }
+    section h2 {
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    section .choice {
+      overflow-wrap: anywhere;
+      text-align: left;
     }
     details {
       border-bottom: 1px solid var(--line);
@@ -254,7 +277,7 @@
     }
     details small {
       display: block;
-      padding: 0 0 12px 49px;
+      padding: 0 0 6px;
     }
     .icon {
       display: grid;
@@ -390,7 +413,7 @@
     .switch {
       display: none;
     }
-    @media (max-width: 770px) {
+    @media (max-width: 1090px) {
       main {
         padding: 0;
         display: block;
@@ -427,8 +450,7 @@
       }
     }
     @media (max-width: 355px) {
-      footer button,
-      footer .outline {
+      footer button {
         padding: 0 5px;
         font-size: 14px;
       }
@@ -443,14 +465,23 @@
   </style>
   <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">@icons</svg>
   <main></main>
-  <aside>Interactive prototypes · Sample estimates only · Changes reset on reload</aside>
+  <aside>
+    <a href="?empty">Try an empty diary</a> · <a href="?">Restore sample meals</a> · Sample
+    estimates only
+  </aside>
   <div class="switch"></div>
   <script>
     const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#${name}" /></svg>`
     const button = (action, symbol, label = '', style = '') =>
       `<button type="button" class="${style}" data-action="${action}" aria-label="${label || action}">${symbol ? icon(symbol) : ''}${label}</button>`
-    const NAMES = { A: 'A · Direct actions', B: 'B · Global add' }
-    const selected = new URLSearchParams(location.search).get('variant') === 'B' ? 'B' : 'A'
+    const NAMES = { expand: '1 · Expand meal', quick: '2 · Repeat icon', more: '3 · More menu' }
+    const VARIANTS = Object.keys(NAMES)
+    const PARAMS = new URLSearchParams(location.search)
+    const SELECTED = VARIANTS.find(key => key === PARAMS.get('variant')) || 'expand'
+    const HISTORY = [
+      ['Eggs on sourdough', '08:20', 360, 18, 36, 16, 'Utensils'],
+      ['Tomato soup', '12:00', 240, 8, 34, 8, 'Soup'],
+    ]
     const safe = value =>
       String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
     const SAMPLE = [
@@ -459,23 +490,50 @@
       ['Chicken salad', '12:35', 540, 49, 41, 20, 'Salad'],
     ]
     const MACRO_NAMES = ['Protein', 'Carbs', 'Fat']
-    const articles = {}
-    for (const key of ['A', 'B']) {
-      const isDirect = key === 'A'
+    const ARTICLES = {}
+    for (const key of VARIANTS) {
       const article = document.createElement('article')
-      articles[key] = article
+      ARTICLES[key] = article
       document.querySelector('main').append(article)
       article.innerHTML = `<div class="row"><h1>${NAMES[key]}</h1>${button('Reset', 'RotateCcw', 'Reset')}</div><div class="phone"><div class="scroll"></div><footer></footer><div class="shade"></div></div>`
       const scroll = article.querySelector('.scroll')
+      scroll.addEventListener(
+        'toggle',
+        event => {
+          if (event.target.open) {
+            event.target.scrollIntoView({ block: 'nearest' })
+          }
+        },
+        true,
+      )
       const footer = article.querySelector('footer')
       const shade = article.querySelector('.shade')
       let meals, weight, water, exercise, isShowingProgress, opener
       const reset = () => {
-        meals = SAMPLE.slice()
+        meals = PARAMS.has('empty') ? [] : SAMPLE.slice()
         weight = undefined
         water = exercise = 0
         isShowingProgress = false
         render()
+      }
+      const mealRow = ([name, time, calories, protein, carbs, fat, symbol], index) => {
+        const label = safe(name)
+        const isQuick = key === 'quick'
+        const isMore = key === 'more'
+        const shortcut = isQuick ? 'copy' : 'more'
+        const actions = isMore
+          ? ''
+          : `<div class="actions">
+          ${isQuick ? '' : button('copy' + index, 'Repeat2', 'Repeat', 'link')}
+          ${button('edit' + index, 'PenLine', 'Edit')}
+          ${button('delete' + index, 'Trash2', 'Delete', 'danger')}
+        </div>`
+        return `<div class="entry"><details>
+          <summary><div style="flex:none" class="icon ${symbol}">${icon(symbol)}</div>
+          <div><b>${label}</b><span>${time}</span></div>${calories} kcal ${key === 'expand' ? icon('ChevronDown') : ''}</summary>
+          <small>Protein ${protein} g · Carbs ${carbs} g · Fat ${fat} g</small>${actions}</details>
+          ${key === 'expand' ? '' : `<button class="shortcut ${isQuick ? 'link' : ''}" data-action="${shortcut}${index}" aria-label="${isQuick ? 'Repeat' : 'More actions for'} ${label}">${icon(isQuick ? 'Repeat2' : 'Ellipsis')}</button>`}
+          </div>`
       }
       const render = () => {
         const sum = index => meals.reduce((total, row) => total + row[index], 0)
@@ -494,26 +552,24 @@
      const value = +sum(i + 3).toFixed(1)
      return `<div><b>${name}</b><span>${value}</span><small> / ${goal} g</small><i><span style="background:${['#737e48', '#cf9137', '#bc684e'][i]};width:${Math.min(100, (value / goal) * 100)}%"></span></i></div>`
    }).join('')}</div>
-   ${isDirect ? `<div class="row line weight">${button('weight', 'Scale', weightLabel)}<button data-action="overview">Weight ${icon('ChevronRight')}</button></div>` : ''}
    ${
      isShowingProgress
        ? `<h2 class="heading">Progress</h2><p>Weight today · ${weight || '—'} kg</p><p>Water · ${water} ml</p><p>Exercise · ${exercise} min</p>`
        : `
-   <div class="row heading"><h2>Food diary</h2>${button('repeat', 'Repeat2', 'Repeat', 'outline')}</div>
-   ${meals.map(([name, time, cal, p, c, f, symbol]) => `<details><summary><div style="flex:none" class="icon ${symbol}">${icon(symbol)}</div><div><b>${safe(name)}</b><span>${time}</span></div>${cal} kcal ${icon('ChevronDown')}</summary><small>Protein ${p} g · Carbs ${c} g · Fat ${f} g</small></details>`).join('')}
-   ${!isDirect && (weight || water || exercise) ? `<p>${[weight && weight + ' kg', water && water + ' ml water', exercise && exercise + ' min exercise'].filter(Boolean).join(' · ')}</p>` : ''}`
+   <h2 class="heading">Food diary</h2>
+   ${meals.length ? meals.map(mealRow).join('') : '<p>No meals yet</p>'}
+   ${button('history', 'History', 'Recent meals', 'recent')}
+   ${weight || water || exercise ? `<p>${[weight && weight + ' kg', water && water + ' ml water', exercise && exercise + ' min exercise'].filter(Boolean).join(' · ')}</p>` : ''}`
    }`
-        footer.innerHTML = isDirect
-          ? button('ai', 'Sparkles', 'AI estimate', 'primary') +
-            button('manual', 'PenLine', 'Manual', 'outline')
-          : button('diary', 'BookOpen', 'Diary', isShowingProgress ? 'nav' : 'nav link') +
-            button('Add', 'Plus', '', 'primary add') +
-            button(
-              'progress',
-              'ChartNoAxesCombined',
-              'Progress',
-              isShowingProgress ? 'nav link' : 'nav',
-            )
+        footer.innerHTML =
+          button('diary', 'BookOpen', 'Diary', isShowingProgress ? 'nav' : 'nav link') +
+          button('Add', 'Plus', '', 'primary add') +
+          button(
+            'progress',
+            'ChartNoAxesCombined',
+            'Progress',
+            isShowingProgress ? 'nav link' : 'nav',
+          )
       }
       const close = () => {
         shade.replaceChildren()
@@ -545,10 +601,9 @@
             choice('water', 'Droplets', 'Water') +
             choice('exercise', 'Footprints', 'Exercise'),
         )
-      const back = isDirect ? undefined : menu
       const field = (label, value = '', type = 'number') =>
         `<label>${label}<input required type="${type}" value="${safe(value)}" ${type === 'number' ? 'min="0" step="0.1" inputmode="decimal"' : type === 'text' ? 'maxlength="120" pattern=".*\\S.*"' : ''}></label>`
-      const form = (title, fields, save, submit, previous = back) => {
+      const form = (title, fields, save, submit, previous = menu) => {
         sheet(title, `<form>${fields}<button class="primary">${save}</button></form>`, previous)
         shade.querySelector('form').onsubmit = event => {
           event.preventDefault()
@@ -564,7 +619,7 @@
         render()
         scroll.scrollTop = scroll.scrollHeight
       }
-      const meal = (title, values = ['', '14:15'], previous = back) => {
+      const meal = (title, values = ['', '14:15'], previous = menu, editIndex) => {
         const [name, time, kcal, p, c, f, symbol = 'Utensils'] = values
         form(
           title,
@@ -581,7 +636,11 @@
             '</div>',
           'Save meal',
           (...row) => {
-            meals.push([...row, symbol])
+            if (editIndex === undefined) {
+              meals.push([...row, symbol])
+            } else {
+              meals[editIndex] = [...row, symbol]
+            }
             meals.sort((a, b) => a[1].localeCompare(b[1]))
             isShowingProgress = false
             saved()
@@ -604,19 +663,20 @@
             )
           },
         )
-      const repeat = () =>
+      const recent = () =>
         sheet(
-          'Repeat a meal',
-          meals
-            .map(([name, , cal, , , , symbol], i) =>
-              choice('copy' + i, symbol, name + ' · ' + cal + ' kcal'),
-            )
-            .join(''),
+          'Recent meals',
+          '<small>Yesterday · 13 May</small>' +
+            HISTORY.map(([name, , calories, , , , symbol], index) =>
+              choice('past' + index, symbol, name + ' · ' + calories + ' kcal'),
+            ).join(''),
         )
-      const overview = () =>
+      const more = index =>
         sheet(
-          'Weight',
-          `<p>14 May · ${weight ? weight + ' kg' : 'No weight logged'}</p><p>13 May · 72.4 kg</p><p>12 May · 72.6 kg</p>${button('fromOverview', 'Scale', weight ? 'Edit weight' : 'Log weight', 'primary')}`,
+          safe(meals[index][0]),
+          choice('copy' + index, 'Repeat2', 'Repeat') +
+            choice('edit' + index, 'PenLine', 'Edit') +
+            choice('delete' + index, 'Trash2', 'Delete'),
         )
       const measure = (kind, previous) => {
         const [title, label, value] = {
@@ -639,12 +699,6 @@
               exercise += number
             }
             saved()
-            if (isDirect) {
-              scroll.scrollTop = 0
-            }
-            if (previous === overview) {
-              overview()
-            }
           },
           previous,
         )
@@ -671,28 +725,34 @@
         if (action === 'manual') {
           meal('Add manually')
         }
-        if (action === 'repeat') {
-          repeat()
-        }
-        if (action === 'overview') {
-          overview()
-        }
-        if (action === 'fromOverview') {
-          measure('weight', overview)
+        if (action === 'history') {
+          recent()
         }
         if (['water', 'weight', 'exercise'].includes(action)) {
-          measure(action, back)
+          measure(action, menu)
         }
         if (action === 'progress' || action === 'diary') {
           isShowingProgress = action === 'progress'
           render()
           scroll.scrollTop = 0
         }
-        if (action.startsWith('copy')) {
-          const row = meals[Number(action.slice(4))].slice()
-          row[1] = '14:15'
-          meal('Repeat meal', row, repeat)
+        const match = action.match(/^(copy|edit|delete|more|past)([0-9]+)$/)
+        if (!match) return
+        const index = Number(match[2])
+        const previous = key === 'more' ? () => more(index) : null
+        if (match[1] === 'more') return more(index)
+        if (match[1] === 'edit') return meal('Edit meal', meals[index], previous, index)
+        if (match[1] === 'delete') {
+          if (confirm('Delete ' + meals[index][0] + '?')) {
+            meals.splice(index, 1)
+            saved()
+          }
+          return
         }
+        const isPast = match[1] === 'past'
+        const row = (isPast ? HISTORY : meals)[index].slice()
+        row[1] = '14:15'
+        meal('Repeat meal', row, isPast ? recent : previous)
       }
       article.onkeydown = event => {
         if (event.key === 'Escape') {
@@ -701,16 +761,17 @@
       }
       reset()
     }
-    const bar = document.querySelector('.switch')
+    const BAR = document.querySelector('.switch')
     const show = key => {
-      for (const id in articles) {
-        articles[id].classList.toggle('active', id === key)
+      for (const id in ARTICLES) {
+        ARTICLES[id].classList.toggle('active', id === key)
       }
-      bar.innerHTML =
+      BAR.innerHTML =
         button('Previous', 'ChevronLeft') + NAMES[key] + button('Next', 'ChevronRight')
     }
-    const toggle = () => {
-      const key = articles.A.classList.contains('active') ? 'B' : 'A'
+    const toggle = direction => {
+      const current = VARIANTS.findIndex(key => ARTICLES[key].classList.contains('active'))
+      const key = VARIANTS[(current + direction + VARIANTS.length) % VARIANTS.length]
       show(key)
       const url = new URL(location.href)
       url.searchParams.set('variant', key)
@@ -718,16 +779,21 @@
         history.replaceState(null, '', url)
       } catch {}
     }
-    bar.onclick = toggle
+    BAR.onclick = event => {
+      const action = event.target.closest('button')?.dataset.action
+      if (action) {
+        toggle(action === 'Previous' ? -1 : 1)
+      }
+    }
     document.onkeydown = event => {
       if (event.target.matches('input,textarea,[contenteditable]')) return
       if (
         ['ArrowRight', 'ArrowLeft'].includes(event.key) &&
-        matchMedia('(max-width:770px)').matches
+        matchMedia('(max-width:1090px)').matches
       ) {
-        toggle()
+        toggle(event.key === 'ArrowLeft' ? -1 : 1)
       }
     }
-    show(selected)
+    show(SELECTED)
   </script>
 </html>

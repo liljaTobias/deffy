@@ -1,5 +1,5 @@
 import * as icons from 'lucide-react'
-/* Throwaway comparison of direct meal actions and a global add menu. Run node docs/ux/meal-prototype/prototype.mjs */
+/* Throwaway comparison of meal row actions. Run node docs/ux/meal-prototype/prototype.mjs */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -10,7 +10,7 @@ const font = name =>
     'base64',
   )
 const SYMBOLS =
-  'Sparkles PenLine Plus BookOpen ChartNoAxesCombined Scale Salad Coffee Soup Utensils ChevronRight ChevronDown ChevronLeft X RotateCcw Droplets Footprints Repeat2'
+  'Sparkles PenLine Plus BookOpen ChartNoAxesCombined Scale Salad Coffee Soup Utensils ChevronRight ChevronDown ChevronLeft X RotateCcw Droplets Footprints Repeat2 Ellipsis Trash2 History'
     .split(' ')
     .map(name => renderToStaticMarkup(createElement(icons[name], { id: name })))
     .join('')
