@@ -45,7 +45,7 @@ test('searches and logs a recipe on the selected day with an explicit portion an
   const ingredient = {
     name: 'Beans',
     weight: 800,
-    per100: true,
+    isPer100: true,
     calories: 240,
     protein: 10,
     carbs: 30,

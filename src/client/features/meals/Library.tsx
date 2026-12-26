@@ -35,7 +35,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
           initial: {
             kind: 'meal',
             name: diary.name,
-            per100: false,
+            isPer100: false,
             calories: diary.calories,
             protein: diary.protein,
             carbs: diary.carbs,
@@ -49,7 +49,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
   const [query, setQuery] = useState('')
   const [isPending, setPending] = useState(false)
   const isBusy = isPending || isDeleting
-  const showList = () => setPage({ mode: 'list' })
+  const handleShowList = () => setPage({ mode: 'list' })
   useEffect(() => {
     if (diary) return
     let isActive = true
@@ -70,7 +70,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
       isActive = false
     }
   }, [diary, attempt])
-  const reload = () => {
+  const handleReload = () => {
     setItems(undefined)
     setAttempt(n => n + 1)
   }
@@ -86,9 +86,9 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
           await api('/library', 'POST', input)
         }
         if (diary) return onClose()
-        reload()
+        handleReload()
         setQuery('')
-        showList()
+        handleShowList()
       } finally {
         setPending(false)
       }
@@ -99,7 +99,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
         title={t(diary ? 'editor.save' : title)}
         isBusy={isBusy}
         onClose={onClose}
-        onBack={diary ? undefined : showList}
+        onBack={diary ? undefined : handleShowList}
       >
         <LibraryEditor
           initial={page.initial}
@@ -120,7 +120,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
         isDeleting={isDeleting}
         onClose={onClose}
         onSave={onSave}
-        onBack={showList}
+        onBack={handleShowList}
         onEdit={() => setPage({ mode: 'editor', initial: item.input, id: item.id })}
       />
     )
@@ -143,7 +143,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
           {children}
           <button
             className="flex min-h-15 w-full gap-3 rounded-none border-y border-line font-semibold"
-            onClick={showList}
+            onClick={handleShowList}
           >
             <Bookmark className="text-clay" />
             {t('library.title')}
@@ -180,7 +180,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
           {items === 'failed' && (
             <div role="alert">
               {t('error.failed')}
-              <button className="secondary" onClick={reload}>
+              <button className="secondary" onClick={handleReload}>
                 {t('log.retry')}
               </button>
             </div>
@@ -207,7 +207,7 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
                 onClick={() => setPage({ mode: 'log', item })}
               >
                 <b className="wrap-anywhere">{item.input.name}</b>
-                <span className="text-sm text-muted">
+                <span className="text-sm text-muted tabular-nums">
                   {basis} · {t('day.kcal', { value: calories.toLocaleString(i18n.language) })}
                 </span>
               </button>

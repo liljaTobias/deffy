@@ -26,7 +26,7 @@ const readEditor = (form: HTMLFormElement, isRecipe: boolean, removed?: number) 
   const numberAt = (key: string, index = 0) => decimal(String(data.getAll(key)[index] ?? ''))
   const nutrients = (index: number) => ({
     weight: numberAt('grams', index),
-    per100: data.getAll('basis')[index] === '100',
+    isPer100: data.getAll('basis')[index] === '100',
     calories: numberAt('calories', index),
     protein: numberAt('protein', index),
     carbs: numberAt('carbs', index),
@@ -153,7 +153,7 @@ export const LibraryEditor = ({
               {!hasUnknownWeight && (
                 <label>
                   {t('editor.basis')}
-                  <select name="basis" defaultValue={item?.per100 ? '100' : 'amount'}>
+                  <select name="basis" defaultValue={item?.isPer100 ? '100' : 'amount'}>
                     <option value="amount">{t('editor.amount')}</option>
                     <option value="100">{t('editor.hundred')}</option>
                   </select>

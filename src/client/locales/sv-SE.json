@@ -107,6 +107,7 @@
     "whole": "Som sparad",
     "servings": "Portioner",
     "g": "Gram",
+    "basis": "Sparade värden för {{grams}} g",
     "grams": "Äten mängd (g)",
     "count": "Antal ätna portioner",
     "log": "Lägg till i dagboken",

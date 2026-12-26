@@ -34,7 +34,7 @@ const openDiary = async (t: TestContext, shouldFail = false) => {
   const estimates: unknown[] = []
   const saves: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
-    if (path === '/api/library') return Response.json([])
+    if (path === '/api/library' && request.method === 'GET') return Response.json([])
     if (path.startsWith('/api/meals?date=')) {
       return Response.json([
         {
@@ -51,6 +51,10 @@ const openDiary = async (t: TestContext, shouldFail = false) => {
       ])
     }
     const body: unknown = JSON.parse(String(request.body))
+    if (path === '/api/library') {
+      saves.push(body)
+      return Response.json({ id: 1 })
+    }
     if (path === '/api/meals/estimate' && request.method === 'POST') {
       estimates.push(body)
       if (shouldFail && estimates.length === 1) {
@@ -218,7 +222,7 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
 
 test('saves reviewed nutrition without guessing a weight or requesting another estimate', async t => {
   await I18N.changeLanguage('en-GB')
-  const { estimates, form } = await startEstimate(t)
+  const { estimates, form, saves } = await startEstimate(t)
   form.getByText('160 kcal')
   click(en.log.save)
   const summary = (await screen.findByText('Lunch')).closest('summary')
@@ -228,5 +232,47 @@ test('saves reviewed nutrition without guessing a weight or requesting another e
   const editor = within(await screen.findByRole('dialog'))
   editor.getByDisplayValue('160')
   assert.equal((editor.getByLabelText(en.editor.original) as HTMLInputElement).value, '')
+  editor.getByRole('button', { name: en.editor.save }).click()
+  assert.deepEqual(saves[1], {
+    kind: 'meal',
+    name: 'Lunch',
+    isPer100: false,
+    calories: 160,
+    protein: 8,
+    carbs: 14,
+    fat: 8,
+  })
   assert.equal(estimates.length, 1)
+})
+
+test('keeps the saved basis visible when changing a frequent meal portion', async t => {
+  await I18N.changeLanguage('en-GB')
+  const input = {
+    kind: 'meal',
+    name: 'Oats',
+    isPer100: true,
+    weight: 320,
+    calories: 150,
+    protein: 5,
+    carbs: 20,
+    fat: 2.5,
+  }
+  t.mock.method(globalThis, 'fetch', async (path: string) =>
+    Response.json(
+      path === '/api/library'
+        ? [{ id: 1, input, uses: 2, last: { unit: 'g', amount: 160 }, revision: 1 }]
+        : [],
+    ),
+  )
+  render(<Dashboard username="Test" initialGoals={GOALS} onSignOut={() => {}} />)
+  await screen.findByText(en.log.empty)
+  click(en.log.add)
+  const meal = await screen.findByRole('button', { name: /Oats.*320 g.*480 kcal/ })
+  meal.click()
+  const grams = await screen.findByLabelText(en.library.grams)
+  assert.equal((grams as HTMLInputElement).value, '320')
+  enter(grams, '160')
+  screen.getByText('Saved values for 100 g')
+  screen.getByText('150 kcal')
+  screen.getByText('240 kcal')
 })

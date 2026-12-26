@@ -107,6 +107,7 @@
     "whole": "As saved",
     "servings": "Servings",
     "g": "Grams",
+    "basis": "Saved values for {{grams}} g",
     "grams": "Amount eaten (g)",
     "count": "Servings eaten",
     "log": "Add to diary",

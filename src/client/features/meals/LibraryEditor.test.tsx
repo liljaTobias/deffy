@@ -48,7 +48,7 @@ for (const [locale, { editor, log, day, error }] of Object.entries({ 'en-GB': en
       kind: 'meal',
       name: 'Oats',
       weight: 320,
-      per100: true,
+      isPer100: true,
       calories: 150,
       protein: 3.5,
       carbs: 15.5,
@@ -67,7 +67,7 @@ for (const [locale, { editor, log, day, error }] of Object.entries({ 'en-GB': en
         carbs: 30,
         fat: 4,
         protein: 21,
-        per100: true,
+        isPer100: true,
       }
       const saves: LibraryInput[] = []
       render(

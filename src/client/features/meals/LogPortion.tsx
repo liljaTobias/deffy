@@ -8,15 +8,17 @@ import { AMOUNT, canMeasure, portion } from '../../../shared/library'
 import { NUTRITION } from '../../../shared/model'
 import { NutritionSummary } from './NutritionSummary'
 
-import type { LibraryItem, Portion } from '../../../shared/library'
+import type { LibraryItem } from '../../../shared/library'
 import type { Meal } from '../../../shared/model'
 import type { FormEvent } from 'react'
 
-export const defaultPortion = ({ input, last }: LibraryItem): Portion => {
+export const defaultPortion = ({ input, last }: LibraryItem) => {
   if (input.kind === 'recipe' && last && canMeasure(input, last.unit)) return last
-  if (input.weight) return { unit: 'g', amount: input.kind === 'recipe' ? 100 : input.weight }
-  if (input.kind === 'recipe' && input.servings) return { unit: 'servings', amount: 1 }
-  return { unit: 'whole', amount: 1 }
+  if (input.weight) {
+    return { unit: 'g' as const, amount: input.kind === 'recipe' ? 100 : input.weight }
+  }
+  if (input.kind === 'recipe' && input.servings) return { unit: 'servings' as const, amount: 1 }
+  return { unit: 'whole' as const, amount: 1 }
 }
 
 type LogPortionProps = {
@@ -108,6 +110,14 @@ export const LogPortion = ({
                   {t('library.' + method)}
                 </button>
               ))}
+            </div>
+          )}
+          {input.kind === 'meal' && input.weight && (
+            <div className="border-b border-line pb-3 text-sm text-muted">
+              {t('library.basis', {
+                grams: (input.isPer100 ? 100 : input.weight).toLocaleString(i18n.language),
+              })}
+              <NutritionSummary values={input} />
             </div>
           )}
           {unit === 'whole' ? (

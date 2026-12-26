@@ -270,7 +270,7 @@ test('keeps saved recipes private and logs independent portions only with a vali
   const recipe = {
     kind: 'recipe',
     name: 'Chili',
-    ingredients: [{ ...MEAL, weight: 1400, calories: 1920, per100: false }],
+    ingredients: [{ ...MEAL, weight: 1400, calories: 1920, isPer100: false }],
   }
   const log = { date: '2026-12-21', time: '12:00', unit: 'g', amount: 350, revision: 1 }
   await request(app).get(library).expect(401)

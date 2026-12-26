@@ -9,7 +9,7 @@ type NutritionSummaryProps = { values: Pick<Meal, 'calories' | (typeof MACROS)[n
 export const NutritionSummary = ({ values }: NutritionSummaryProps) => {
   const { t, i18n } = useTranslation()
   return (
-    <div className="flex flex-wrap gap-x-3 text-sm text-muted">
+    <div className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
       <b className="text-ink">
         {t('day.kcal', { value: values.calories.toLocaleString(i18n.language) })}
       </b>
