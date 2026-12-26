@@ -125,7 +125,7 @@ export const Dashboard = ({ username, initialGoals, onSignOut }: DashboardProps)
               </button>
               <div className="mt-5 stacked:fixed stacked:inset-x-0 stacked:bottom-0 stacked:border-t stacked:border-line stacked:bg-paper stacked:pt-3 stacked:pb-[calc(14px+env(safe-area-inset-bottom))]">
                 <button
-                  className="save mx-auto flex h-13 gap-2 rounded-full px-6 stacked:size-14 stacked:p-0"
+                  className="save mx-auto flex h-13 justify-center gap-2 rounded-full px-6 stacked:size-14 stacked:p-0"
                   onClick={() => setSheet({ mode: 'add' })}
                 >
                   <Plus size={26} />
