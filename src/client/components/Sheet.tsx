@@ -1,4 +1,3 @@
-import { clsx } from 'clsx'
 import { ChevronLeft, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,27 +11,16 @@ const handleDialogRef = (dialog: HTMLDialogElement) => {
 type SheetProps = {
   title: string
   isBusy: boolean
-  isFullWidthOnPhone?: boolean
   onBack?: () => void
   onClose: () => void
   children: ReactNode
 }
 
-export const Sheet = ({
-  title,
-  isBusy,
-  isFullWidthOnPhone,
-  onBack,
-  onClose,
-  children,
-}: SheetProps) => {
+export const Sheet = ({ title, isBusy, onBack, onClose, children }: SheetProps) => {
   const { t } = useTranslation()
   return (
     <dialog
-      className={clsx(
-        'm-auto w-[min(440px,100%)] rounded-[20px] bg-paper p-6 text-inherit backdrop:bg-[#27261d55] phone:mb-0 phone:rounded-b-none [&>div]:mb-5',
-        isFullWidthOnPhone && 'phone:w-full phone:max-w-none',
-      )}
+      className="m-auto w-[min(440px,100%)] rounded-[20px] bg-paper p-6 text-inherit backdrop:bg-[#27261d55] phone:mb-0 phone:w-full phone:max-w-none phone:rounded-b-none phone:pb-[calc(1.5rem+env(safe-area-inset-bottom))] phone:after:pointer-events-none phone:after:fixed phone:after:inset-x-0 phone:after:bottom-0 phone:after:h-2 phone:after:bg-paper [&>div]:mb-5"
       ref={handleDialogRef}
       closedby={isBusy ? 'none' : 'closerequest'}
       aria-labelledby="sheet-title"
