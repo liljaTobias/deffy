@@ -4,9 +4,9 @@ import { MACROS } from '../../../shared/meals'
 
 import type { Goals } from '../../../shared/model'
 
-type NutritionFieldsProps = { values?: Goals; isOptional?: boolean }
+type NutritionFieldsProps = { values?: Goals; draft?: FormData; isOptional?: boolean }
 
-export const NutritionFields = ({ values, isOptional = false }: NutritionFieldsProps) => {
+export const NutritionFields = ({ values, draft, isOptional = false }: NutritionFieldsProps) => {
   const { t, i18n } = useTranslation()
   return (
     <>
@@ -15,7 +15,7 @@ export const NutritionFields = ({ values, isOptional = false }: NutritionFieldsP
         <input
           required={!isOptional}
           name="calories"
-          defaultValue={values?.calories ?? ''}
+          defaultValue={draft?.get('calories')?.toString() ?? values?.calories ?? ''}
           inputMode="numeric"
           pattern="[0-9]{1,6}"
         />
@@ -33,7 +33,9 @@ export const NutritionFields = ({ values, isOptional = false }: NutritionFieldsP
               inputMode="decimal"
               pattern="[0-9]{1,5}([.,][0-9]{1,2})?"
               defaultValue={
-                values?.[key]?.toLocaleString(i18n.language, { useGrouping: false }) ?? ''
+                draft?.get(key)?.toString() ??
+                values?.[key]?.toLocaleString(i18n.language, { useGrouping: false }) ??
+                ''
               }
             />
           </label>

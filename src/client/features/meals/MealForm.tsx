@@ -1,5 +1,5 @@
 import { ChevronRight, PenLine, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api } from '@/api'
@@ -44,8 +44,13 @@ export const MealForm = ({
   const [hasFailed, setFailed] = useState(false)
   const isBusy = isDeleting || isPending || isEstimating
   const [method, setMethod] = useState<'ai' | 'manual'>()
+  const manualForm = useRef<HTMLFormElement>(null)
+  const [manualDraft, setManualDraft] = useState<FormData>()
   const isNew = mode === 'add' && !foods
   const handleBack = () => {
+    if (manualForm.current) {
+      setManualDraft(new FormData(manualForm.current))
+    }
     setFailed(false)
     setMethod(undefined)
   }
@@ -153,7 +158,7 @@ export const MealForm = ({
       onClose={onClose}
       onBack={isNew ? handleBack : undefined}
     >
-      <form onSubmit={handleSave} className="grid gap-4">
+      <form ref={manualForm} onSubmit={handleSave} className="grid gap-4">
         <label>
           {t('log.name')}
           <input
@@ -169,10 +174,15 @@ export const MealForm = ({
         </label>
         <label>
           {t('log.time')}
-          <input type="time" required name="time" defaultValue={time} />
+          <input
+            type="time"
+            required
+            name="time"
+            defaultValue={manualDraft?.get('time')?.toString() ?? time}
+          />
         </label>
         <fieldset hidden={!!foods} disabled={!!foods} className="grid gap-4">
-          <NutritionFields values={initialMeal} />
+          <NutritionFields values={initialMeal} draft={manualDraft} />
         </fieldset>
         {foods && <Review foods={foods} onChange={setFoods} />}
         {mode === 'add' && foods && (
