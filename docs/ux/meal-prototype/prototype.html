@@ -543,7 +543,6 @@
           (_, i) =>
             `<line x1="180" x2="180" y1="5" y2="${i % 5 ? 29 : 38}" transform="rotate(${i * 3 - 90} 180 180)" stroke="${i < Math.round((61 * kcal) / 2300) ? 'var(--clay)' : 'var(--line)'}" style="stroke-width:4.5" stroke-linecap="round"/>`,
         ).join('')
-        const weightLabel = weight ? weight + ' kg' : 'Log weight'
         scroll.innerHTML = `<header><div class="brand">Deffy<em>.</em></div><b>Today, 14 May</b></header>
    <div class="balance"><svg viewBox="0 0 360 184" aria-hidden="true">${ticks}</svg><div><strong>${Math.abs(2300 - kcal).toLocaleString('en-GB')}</strong>kcal ${kcal > 2300 ? 'over goal' : 'remaining'}</div></div>
    <div class="stats"><small>Consumed</small><b>${kcal.toLocaleString('en-GB')} kcal</b><small>Goal</small><b>2,300 kcal</b></div>
@@ -678,30 +677,24 @@
             choice('edit' + index, 'PenLine', 'Edit') +
             choice('delete' + index, 'Trash2', 'Delete'),
         )
-      const measure = (kind, previous) => {
+      const measure = kind => {
         const [title, label, value] = {
           weight: [weight ? 'Edit weight' : 'Log weight', 'Weight (kg)', weight],
           water: ['Log water', 'Water (ml)', 250],
           exercise: ['Log exercise', 'Exercise (min)', 30],
         }[kind]
-        form(
-          title,
-          '<small>Today, 14 May</small>' + field(label, value),
-          'Save',
-          number => {
-            if (kind === 'weight') {
-              weight = number
-            }
-            if (kind === 'water') {
-              water += number
-            }
-            if (kind === 'exercise') {
-              exercise += number
-            }
-            saved()
-          },
-          previous,
-        )
+        form(title, '<small>Today, 14 May</small>' + field(label, value), 'Save', number => {
+          if (kind === 'weight') {
+            weight = number
+          }
+          if (kind === 'water') {
+            water += number
+          }
+          if (kind === 'exercise') {
+            exercise += number
+          }
+          saved()
+        })
         shade.querySelector('input').min = '0.1'
       }
       article.onclick = event => {
@@ -729,7 +722,7 @@
           recent()
         }
         if (['water', 'weight', 'exercise'].includes(action)) {
-          measure(action, menu)
+          measure(action)
         }
         if (action === 'progress' || action === 'diary') {
           isShowingProgress = action === 'progress'
