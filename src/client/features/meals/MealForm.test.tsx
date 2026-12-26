@@ -34,6 +34,7 @@ const openDiary = async (t: TestContext, shouldFail = false) => {
   const estimates: unknown[] = []
   const saves: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
+    if (path === '/api/library') return Response.json([])
     if (path.startsWith('/api/meals?date=')) {
       return Response.json([
         {
@@ -99,18 +100,18 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
     assert.equal(form.queryByRole('textbox'), null)
     assert.equal(form.queryByText(log.repeatAction), null)
     click(log.manual)
-    form.getByLabelText(log.name)
-    form.getByLabelText(log.calories)
-    assert.equal(form.queryByText(ai.estimate), null)
-    enter(form.getByLabelText(log.time), '09:45')
-    enter(form.getByLabelText(log.calories), '220')
-    enter(form.getByLabelText(day.protein + ' (g)'), '10' + separator + '5')
+    screen.getByLabelText(log.name)
+    screen.getByLabelText(log.calories)
+    assert.equal(screen.queryByText(ai.estimate), null)
+    enter(screen.getByLabelText(log.time), '09:45')
+    enter(screen.getByLabelText(log.calories), '220')
+    enter(screen.getByLabelText(day.protein + ' (g)'), '10' + separator + '5')
     click(log.back)
-    form.getByText(ai.estimate)
+    screen.getByText(ai.estimate)
     click(log.manual)
-    form.getByDisplayValue('09:45')
-    form.getByDisplayValue('220')
-    form.getByDisplayValue('10' + separator + '5')
+    screen.getByDisplayValue('09:45')
+    screen.getByDisplayValue('220')
+    screen.getByDisplayValue('10' + separator + '5')
     assert.deepEqual(estimates, [])
     assert.deepEqual(saves, [])
   })
@@ -214,3 +215,18 @@ for (const [locale, { log, ai, day }] of Object.entries({ 'en-GB': en, 'sv-SE': 
     })
   })
 }
+
+test('saves reviewed nutrition without guessing a weight or requesting another estimate', async t => {
+  await I18N.changeLanguage('en-GB')
+  const { estimates, form } = await startEstimate(t)
+  form.getByText('160 kcal')
+  click(en.log.save)
+  const summary = (await screen.findByText('Lunch')).closest('summary')
+  assert.ok(summary)
+  summary.click()
+  within(summary.parentElement!).getByRole('button', { name: en.editor.save }).click()
+  const editor = within(await screen.findByRole('dialog'))
+  editor.getByDisplayValue('160')
+  assert.equal((editor.getByLabelText(en.editor.original) as HTMLInputElement).value, '')
+  assert.equal(estimates.length, 1)
+})

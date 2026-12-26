@@ -6,6 +6,8 @@ import { dirname } from 'node:path'
 
 import { MEAL_SOURCES } from '../shared/model'
 
+import type { LibraryInput, Portion } from '../shared/library'
+
 export const USERS = sqliteTable('users', {
   id: integer().primaryKey(),
   username: text().notNull().unique(),
@@ -27,6 +29,16 @@ export const SESSIONS = sqliteTable('sessions', {
     .notNull()
     .references(() => USERS.id),
   expires: integer().notNull(),
+})
+export const LIBRARY = sqliteTable('library', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  userId: integer()
+    .notNull()
+    .references(() => USERS.id, { onDelete: 'cascade' }),
+  input: text({ mode: 'json' }).$type<LibraryInput>().notNull(),
+  uses: integer().notNull().default(0),
+  last: text({ mode: 'json' }).$type<Portion>(),
+  revision: integer().notNull().default(1),
 })
 export const MEALS = sqliteTable('meals', {
   id: integer().primaryKey(),
@@ -61,7 +73,7 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
   sqlite
     .transaction(() => {
       const version = Number(sqlite.pragma('user_version', { simple: true }))
-      if (version < 0 || version > 4) throw Error('Unsupported database version')
+      if (version < 0 || version > 5) throw Error('Unsupported database version')
       if (version === 0) {
         sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -99,6 +111,14 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
         sqlite.exec(`
       ALTER TABLE meals ADD COLUMN source TEXT CHECK (source IN ('manual', 'ai', 'repeat'));
       PRAGMA user_version = 4;
+    `)
+      }
+      if (version < 5) {
+        sqlite.exec(`
+      CREATE TABLE library (id INTEGER PRIMARY KEY AUTOINCREMENT, userId INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        input TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0, last TEXT, revision INTEGER NOT NULL DEFAULT 1);
+      CREATE INDEX library_owner ON library(userId);
+      PRAGMA user_version = 5;
     `)
       }
     })

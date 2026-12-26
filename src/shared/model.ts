@@ -21,7 +21,7 @@ export const SETTINGS = z
 export type Account = { username: string; locale: z.infer<typeof LOCALE>; goals: Goals }
 export const DATE = z.iso.date()
 const GRAMS = z.number().min(0).max(99999.99)
-const NUTRITION = z.object({
+export const NUTRITION = z.object({
   calories: z.int().min(0).max(999999),
   protein: GRAMS,
   carbs: GRAMS,
