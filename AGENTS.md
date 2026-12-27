@@ -12,7 +12,9 @@ Before editing for a direct request, GitHub issue, or PR follow-up, follow `docs
 
 ### UX and UI
 
-When the user asks for UX or UI advice, review, design or implementation, the parent agent should spawn `senior-ux-ui` even if the user never names it. Route by intent, including requests like “Make logging a meal easier.” Pass the request and active worktree. If already acting as `senior-ux-ui`, handle the request directly.
+When the user asks for UX or UI advice, review, design or implementation, the parent agent should spawn `senior-ux-ui` even if the user never names it. Route by intent, including requests like “Make logging a meal easier.” Include features and fixes that change a screen or flow. Pass the request and active worktree before implementation. If already acting as `senior-ux-ui`, handle the request directly.
+
+Every UI implementer, including a delegated agent, follows `docs/agents/ui-quality.md`. Pass the UX recommendation and its acceptance criteria with the task. Verify them in the running app before senior QA.
 
 ### Issue tracker
 
