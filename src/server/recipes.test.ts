@@ -484,3 +484,25 @@ test('keeps preparation adjectives on separate ingredients and skips preparation
   })
   await draft('Soup\nIngredients:\n500 g chicken\nPreparation\nCook for 10 minutes.').expect(200)
 })
+
+test('keeps the ingredient list after preparation time metadata', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  const text =
+    'Omelette\nPreparation time: 20 min\nServes 4\nIngredients:\n8 eggs\n2 tomatoes\nInstructions:\nCook.'
+  const result = { name: 'Omelette', servings: 1, hasTooManyIngredients: false }
+  queue.push(
+    { ...result, ingredients: [suggested('', 'eggs', '2', 'pcs')] },
+    { ...result, ingredients: [suggested('8 eggs', 'eggs'), suggested('2 tomatoes', 'tomatoes')] },
+    { items: [estimate(0, 140), { ...estimate(1, 20), conversion: 80 }] },
+  )
+  await draft(text).expect(400, { code: 'estimateFailed' })
+  const complete = await draft(text).expect(200)
+  assert.match(prompts[1], /8 eggs\n2 tomatoes/)
+  assert.doesNotMatch(prompts[1], /Cook/)
+  const recipe = RECIPE.parse(complete.body)
+  assert.equal(recipe.servings, 4)
+  assert.deepEqual(
+    recipe.ingredients.map(row => row.weight),
+    [8, 2],
+  )
+})

@@ -96,7 +96,9 @@ export const parseIngredient = (line: string) => {
   const hasUnit =
     parts &&
     (metricBasis(parts[1]) ||
-      /^(st|pcs|nävar?|näve|handfuls?|cups?|skivor|skiva|slices?|spoonfuls?)$/i.test(parts[1]))
+      /^(st|pcs|oz|ounces?|lbs?|pounds?|nävar?|näve|handfuls?|cups?|skivor|skiva|slices?|spoonfuls?)$/i.test(
+        parts[1],
+      ))
   if (!weight || !rest.trim() || (!hasUnit && !/^\s+\p{L}/u.test(rest))) return unmeasured
   return {
     name: hasUnit ? parts[2] : rest.trim(),

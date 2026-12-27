@@ -90,7 +90,7 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   const source = lines
     ? text
     : text.split(
-        /^\s*(?:instructions|directions|preparation|method|gör så här|tillagning|förberedelser)\b/im,
+        /^[ \t]*(?:instructions|directions|preparation|method|gör så här|tillagning|förberedelser)[ \t]*:?[ \t]*\r?$/im,
         1,
       )[0]
   const explicit = lines ? [] : explicitRows(source)

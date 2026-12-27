@@ -63,6 +63,7 @@ test('keeps household quantities and fractions separate from the nutrition basis
   assert.equal(parseQuantity('1/0'), undefined)
   assert.equal(parseQuantity('2-3'), undefined)
   assert.equal(parseQuantity('1,25'), 1.25)
+  assert.deepEqual(parseIngredient('8 oz pasta'), { weight: 8, unit: 'oz', name: 'pasta' })
   assert.deepEqual(parseIngredient('2 eggs'), { weight: 2, unit: 'pcs', name: 'eggs' })
   assert.deepEqual(parseIngredient('500g chicken'), { weight: 500, unit: 'g', name: 'chicken' })
   assert.deepEqual(parseIngredient('chicken 1 1/2 kg'), parseIngredient('1 1/2 kg chicken'))
