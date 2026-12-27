@@ -372,7 +372,10 @@ test('saves and logs a serving atomically and replays a lost response only for i
   // Exceed the diary limit after inserting the recipe and its private label.
   await alice
     .post(saveLog)
-    .send({ ...data, input: { ...input, ingredients: [{ ...ingredient, weight: 99999 }] } })
+    .send({
+      ...data,
+      input: { ...input, ingredients: [{ ...ingredient, weight: 99999, quantityText: undefined }] },
+    })
     .expect(400)
   await alice.get(library).expect(200, [])
   await alice.get('/api/ingredients?q=cream').expect(200, [])

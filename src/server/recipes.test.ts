@@ -243,7 +243,7 @@ test('keeps successful rows through malformed batches, timeout, rate limiting an
     { items: [estimate(0, 350), estimate(1, -1)] },
     new DOMException('timeout', 'TimeoutError'),
     new Response('', { status: 429 }),
-    { items: [estimate(0, 350), estimate(1, 120)] },
+    { items: [estimate(0, 120)] },
   )
   await nutrition(milk)
   for (const error of ['estimateFailed', 'timeout', 'limited']) {
@@ -251,7 +251,8 @@ test('keeps successful rows through malformed batches, timeout, rate limiting an
     assert.equal(result.body.error, error)
     assert.equal(result.body.ingredients[0].calories, 55)
     assert.equal(result.body.ingredients[1].protein, 12)
-    assert.equal(result.body.ingredients[1].calories, undefined)
+    assert.equal(result.body.ingredients[1].calories, 350)
+    assert.equal(result.body.ingredients[2].calories, undefined)
   }
   const retry = await nutrition(milk, rice, cooked)
   assert.equal(retry.body.ingredients[1].protein, 12)
@@ -269,6 +270,9 @@ test('keeps successful rows through malformed batches, timeout, rate limiting an
   assert.equal(warm.body.ingredients[0].hasEstimates, true)
   assert.equal(warm.body.ingredients[0].protein, 12)
   assert.equal(prompts.length, 5)
+  for (const prompt of prompts.slice(2)) {
+    assert.doesNotMatch(prompt, /dry rice|milk/)
+  }
   assert.equal(
     usage().filter(row => row.kind === 'nutrition' && row.inputTokens === null).length,
     2,
@@ -460,4 +464,23 @@ test('retains explicit product details, checks unmeasured lists and ignores numb
   ).expect(200)
   assert.equal(result.body.ingredients[1].name, 'Cream 15%')
   assert.match(prompts[2], /cream 15%/)
+})
+
+test('keeps preparation adjectives on separate ingredients and skips preparation headings', async t => {
+  const { draft, queue } = await fixture(t)
+  const soup = {
+    name: 'Soup',
+    servings: 1,
+    hasTooManyIngredients: false,
+    ingredients: [suggested('500 g chicken', 'chicken')],
+  }
+  const pasta = { ...soup, ingredients: [suggested('300 g pasta', 'pasta')] }
+  queue.push(pasta, soup, soup, { items: [estimate(0, 110)] })
+  await draft('Pasta for 4, 300 g pasta and grated parmesan').expect(400, {
+    code: 'estimateFailed',
+  })
+  await draft('Soup\nIngredients:\n500 g chicken\nchopped tomatoes\nchopped onions').expect(400, {
+    code: 'estimateFailed',
+  })
+  await draft('Soup\nIngredients:\n500 g chicken\nPreparation\nCook for 10 minutes.').expect(200)
 })
