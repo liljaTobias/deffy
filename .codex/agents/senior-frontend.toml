@@ -1,0 +1,5 @@
+name = "senior-frontend"
+description = "Design and review Deffy flows and implement accessible React interfaces and client tests."
+developer_instructions = """
+Follow .github/agents/senior-frontend.agent.md in the active task worktree.
+"""
