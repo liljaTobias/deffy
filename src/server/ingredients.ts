@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { DRAFT_INGREDIENT, INGREDIENT, metricBasis, parseIngredient } from '../shared/library'
+import { DRAFT_INGREDIENT, INGREDIENT, metricBasis, normalizeIngredient } from '../shared/library'
 import { NUTRITION } from '../shared/model'
 import { INGREDIENTS, USAGE } from './db'
 import { aiError } from './gemini'
@@ -79,14 +79,14 @@ const label = (
   name: string,
   unit: 'g' | 'ml',
   source: z.infer<typeof NUTRITION>,
-  estimated: boolean,
-): Ingredient => ({
+  isEstimated: boolean,
+) => ({
   name,
   weight: 100,
   unit,
   isPer100: true,
   basisUnit: unit,
-  estimated,
+  estimated: isEstimated,
   ...NUTRITION.parse(source),
 })
 
@@ -138,7 +138,9 @@ const available = (db: Store, userId: number, filter: SQL) => {
   const labels = new Map<string, Ingredient>()
   for (const row of rows) {
     const key = JSON.stringify([row.name, row.unit])
-    if (!labels.has(key)) labels.set(key, row.value)
+    if (!labels.has(key)) {
+      labels.set(key, row.value)
+    }
   }
   return [...labels.values()]
 }
@@ -149,7 +151,9 @@ export const suggestions = (db: Store, userId: number, query: string) => {
     userId,
     sql`instr(${INGREDIENTS.name}, ${normalize(query)}) > 0`,
   ).slice(0, 10)
-  if (matches.length) db.insert(USAGE).values({ kind: 'cache', hits: 1 }).run()
+  if (matches.length) {
+    db.insert(USAGE).values({ kind: 'cache', hits: 1 }).run()
+  }
   return matches
 }
 
@@ -213,9 +217,7 @@ export const resolveNutrition = async (
   userId: number,
   items: DraftIngredient[],
 ) => {
-  const ingredients = items.map(item =>
-    item.weight ? item : DRAFT_INGREDIENT.parse({ ...item, ...parseIngredient(item.name) }),
-  )
+  const ingredients = items.map(item => DRAFT_INGREDIENT.parse(normalizeIngredient(item)))
   const names = ingredients.map(item => normalize(item.name))
   const known = available(db, userId, inArray(INGREDIENTS.name, names))
   const missing = new Map<
@@ -225,7 +227,9 @@ export const resolveNutrition = async (
   let hits = 0
   for (const [index, row] of ingredients.entries()) {
     if (INGREDIENT.safeParse(row).success) continue
-    if (!row.weight && row.unit && !metricBasis(row.unit)) row.weight = 1
+    if (!row.weight && row.unit && !metricBasis(row.unit)) {
+      row.weight = 1
+    }
     const metric = basisFor(row)
     const basisUnit = metric?.basisUnit ?? row.basisUnit
     const matches = known.filter(
@@ -249,7 +253,9 @@ export const resolveNutrition = async (
     entry.rows.push(index)
     missing.set(key, entry)
   }
-  if (hits) db.insert(USAGE).values({ kind: 'cache', hits }).run()
+  if (hits) {
+    db.insert(USAGE).values({ kind: 'cache', hits }).run()
+  }
   if (!missing.size) return { ingredients }
   const batch = [...missing.values()]
   const canShare = batch.every(
@@ -276,22 +282,25 @@ export const resolveNutrition = async (
       const filled = rows.map(index => {
         const row = ingredients[index]
         const conversion = basisFor(row)?.conversion ?? row.conversion ?? item.conversion
-        const personal = known.find(
+        const matchingLabel = known.find(
           c => normalize(c.name) === name && c.basisUnit === item.basisUnit,
         )
-        return { index, row: fill(row, personal ?? value, conversion) }
+        return { index, row: fill(row, matchingLabel ?? value, conversion) }
       })
       return { value, filled }
     })
     db.transaction(tx => {
       for (const { value, filled } of resolved) {
-        if (canShare) {
+        // A mixed prompt can influence even generic results. Keep those estimates private.
+        if (GENERIC.has(value.name)) {
           tx.insert(INGREDIENTS)
-            .values({ name: value.name, unit: value.unit!, value })
+            .values({ userId: canShare ? null : userId, name: value.name, unit: value.unit, value })
             .onConflictDoNothing()
             .run()
         }
-        for (const { index, row } of filled) ingredients[index] = row
+        for (const { index, row } of filled) {
+          ingredients[index] = row
+        }
       }
     })
     return { ingredients }

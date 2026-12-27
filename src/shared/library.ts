@@ -20,7 +20,15 @@ const METRIC_UNITS = new Map([
 ])
 
 export const metricBasis = (unit: string) => {
-  const key = unit.toLowerCase()
+  const key = unit
+    .toLowerCase()
+    .replace(/^grams?$/, 'g')
+    .replace(/^kilograms?$/, 'kg')
+    .replace(/^millilit(?:ers?|res?)$/, 'ml')
+    .replace(/^decilit(?:ers?|res?)$/, 'dl')
+    .replace(/^lit(?:ers?|res?)$/, 'l')
+    .replace(/^(tablespoons?|matskedar|matsked)$/, 'tbsp')
+    .replace(/^(teaspoons?|teskedar|tesked)$/, 'tsp')
   const conversion = METRIC_UNITS.get(key)
   if (!conversion) return
   const basisUnit: 'g' | 'ml' = key.endsWith('g') ? 'g' : 'ml'
@@ -54,28 +62,36 @@ const FIELDS = NUTRITION.extend({
   estimated: z.boolean().optional(),
   hasEstimates: z.boolean().optional(),
 })
-export const DRAFT_INGREDIENT = FIELDS.partial().required({ name: true })
+export const DRAFT_INGREDIENT = FIELDS.partial()
+  .required({ name: true })
+  .refine(row => {
+    const metric = row.unit && metricBasis(row.unit)
+    if (!metric) return true
+    return (
+      (!row.basisUnit || row.basisUnit === metric.basisUnit) &&
+      (!row.conversion || row.conversion === metric.conversion)
+    )
+  })
 export type DraftIngredient = z.infer<typeof DRAFT_INGREDIENT>
 
-export const parseIngredient = (line: string): DraftIngredient => {
+export const parseIngredient = (line: string) => {
   const original = line.trim()
+  const unmeasured: DraftIngredient = { name: original }
   const trailing = original.match(/^(.+?)\s+(\d+(?:[.,/]\d+)?)\s*(\p{L}+)$/u)
   const name =
     trailing && metricBasis(trailing[3])
       ? [trailing[2], trailing[3], trailing[1]].join(' ')
       : original
   const text = name.match(QUANTITY_PATTERN)?.[0]
-  if (!text) return { name: original }
+  if (!text) return unmeasured
   const weight = parseQuantity(text)
   const rest = name.slice(text.length)
   const parts = rest.trim().match(/^(\S+)\s+(.+)$/)
   const hasUnit =
     parts &&
     (metricBasis(parts[1]) ||
-      /^(st|pcs|nävar?|näve|handfuls?|cups?|skivor|skiva|slices?|spoonfuls?|tablespoons?|teaspoons?)$/i.test(
-        parts[1],
-      ))
-  if (!weight || !rest.trim() || (!hasUnit && !/^\s+\p{L}/u.test(rest))) return { name: original }
+      /^(st|pcs|nävar?|näve|handfuls?|cups?|skivor|skiva|slices?|spoonfuls?)$/i.test(parts[1]))
+  if (!weight || !rest.trim() || (!hasUnit && !/^\s+\p{L}/u.test(rest))) return unmeasured
   return {
     name: hasUnit ? parts[2] : rest.trim(),
     weight,
@@ -83,6 +99,9 @@ export const parseIngredient = (line: string): DraftIngredient => {
     ...(!/^[\d.,]+$/.test(text) && { quantityText: text }),
   }
 }
+
+export const normalizeIngredient = (row: DraftIngredient) =>
+  row.weight ? { ...row, unit: row.unit ?? 'g' } : { ...row, ...parseIngredient(row.name) }
 
 export const INGREDIENT = FIELDS.refine(item => {
   if (item.quantityText !== undefined && parseQuantity(item.quantityText) !== item.weight) {
@@ -181,7 +200,7 @@ export const portion = (input: LibraryInput, unit: Portion['unit'], amount: numb
   return values
 }
 
-export const scaleIngredient = (item: Ingredient, weight: number): Ingredient => {
+export const scaleIngredient = (item: Ingredient, weight: number) => {
   const { quantityText: _text, ...next } = item
   next.weight = weight
   if (!item.isPer100) {

@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +19,7 @@ import type { DraftIngredient, Ingredient } from '../../../shared/library'
 type RecipeIngredientProps = {
   food: DraftIngredient
   index: number
-  autoFocus: boolean
+  shouldFocus: boolean
   onChange: (food: DraftIngredient) => void
   onRemove: () => void
 }
@@ -28,7 +29,7 @@ const NUTRIENTS = ['calories', ...MACROS] as const
 export const RecipeIngredient = ({
   food,
   index,
-  autoFocus,
+  shouldFocus,
   onChange,
   onRemove,
 }: RecipeIngredientProps) => {
@@ -57,9 +58,13 @@ export const RecipeIngredient = ({
     const search = async () => {
       try {
         const results = await api<Ingredient[]>('/ingredients?q=' + encodeURIComponent(query))
-        if (isActive) setMatches(results)
+        if (isActive) {
+          setMatches(results)
+        }
       } catch {
-        if (isActive) setMatches([])
+        if (isActive) {
+          setMatches([])
+        }
       }
     }
     const timer = setTimeout(search, 180)
@@ -166,7 +171,7 @@ export const RecipeIngredient = ({
   const amount = (
     <input
       required
-      className={isInline ? 'w-21' : undefined}
+      className={clsx(isInline && 'w-21')}
       aria-label={(food.name || label) + ' · ' + t('ai.portion')}
       inputMode="decimal"
       value={quantity}
@@ -211,7 +216,7 @@ export const RecipeIngredient = ({
               {label}
               <input
                 required
-                autoFocus={autoFocus}
+                autoFocus={shouldFocus}
                 aria-invalid={food.name.length > 120}
                 value={food.name}
                 pattern=".*\S.*"

@@ -10,7 +10,7 @@ import {
   AMOUNT,
   DRAFT_INGREDIENT,
   RECIPE,
-  parseIngredient,
+  normalizeIngredient,
   parseQuantity,
   portion,
   scaleRecipe,
@@ -126,7 +126,11 @@ export const RecipeEditor = ({
             {t('recipe.prompt')}
             <textarea
               required
-              autoFocus
+              ref={field => {
+                if (field) {
+                  field.autofocus = true
+                }
+              }}
               rows={4}
               disabled={isPending}
               value={text}
@@ -165,10 +169,7 @@ export const RecipeEditor = ({
     )
   }
   const handleFill = () => {
-    const ingredients = missing.map(({ food }) => {
-      if (food.weight) return { ...food, unit: food.unit ?? 'g' }
-      return { ...food, ...parseIngredient(food.name) }
-    })
+    const ingredients = missing.map(({ food }) => normalizeIngredient(food))
     if (ingredients.some(food => !DRAFT_INGREDIENT.safeParse(food).success)) {
       return setError('editor.invalid')
     }
@@ -216,7 +217,9 @@ export const RecipeEditor = ({
     })
   }
   const handleRemove = () => {
-    if (window.confirm(t('editor.confirm', { name: initial.name }))) void run('save', onRemove)
+    if (window.confirm(t('editor.confirm', { name: initial.name }))) {
+      void run('save', onRemove)
+    }
   }
   const canLog = !!recipe?.servings && NUTRITION.safeParse(portion(recipe, 'servings', 1)).success
   return (
@@ -284,7 +287,7 @@ export const RecipeEditor = ({
                 key={revision + '-' + row.id}
                 food={row.food}
                 index={index}
-                autoFocus={index > 0 && !row.food.name}
+                shouldFocus={index > 0 && !row.food.name}
                 onChange={food =>
                   setRows(rows.map(item => (item === row ? { ...row, food } : item)))
                 }

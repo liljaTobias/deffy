@@ -334,3 +334,45 @@ test('blocks a duplicate in-flight import and rejects reordered ingredient lines
   assert.equal(page.mock.callCount(), 1)
   assert.deepEqual(prompts, ['2 dl mjölk\nsalt'])
 })
+
+test('rejects missing counted foods or seasonings and ignores cooking times', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  const text =
+    'Soup\nIngredients:\n500 g chicken\n2 tomatoes\n1 onion\nSalt\nInstructions:\nSimmer for 10 mins.'
+  const ingredients = [
+    suggested('500 g chicken', 'chicken'),
+    suggested('2 tomatoes', 'tomatoes'),
+    suggested('1 onion', 'onion'),
+    suggested('Salt', 'Salt'),
+  ]
+  const result = { name: 'Soup', servings: 0, tooMany: false, ingredients }
+  queue.push(
+    { ...result, ingredients: ingredients.slice(0, 1) },
+    { ...result, ingredients: ingredients.slice(0, 3) },
+    result,
+    { items: [estimate(0, 100), estimate(1, 20), estimate(2, 30), estimate(3, 0)] },
+  )
+  await draft(text).expect(400, { code: 'estimateFailed' })
+  await draft(text).expect(400, { code: 'estimateFailed' })
+  const complete = await draft(text).expect(200)
+  assert.equal(complete.body.servings, undefined)
+  assert.equal(complete.body.ingredients.length, 4)
+  assert.doesNotMatch(prompts[2], /Simmer/)
+})
+
+test('keeps reusable generic estimates from mixed batches private and rejects incompatible partial labels', async t => {
+  const { alice, login, nutrition, queue, prompts } = await fixture(t)
+  const milk = { name: '200 ml milk' }
+  queue.push({ items: [estimate(0, 45, 'ml'), estimate(1, 12)] })
+  await nutrition(milk, { name: '2 g saffron' })
+  const warm = await nutrition(milk)
+  assert.equal(warm.body.ingredients[0].estimated, true)
+  const bob = await login('bob')
+  await bob.get('/api/ingredients?q=milk').expect(200, [])
+  const mixed = { ...warm.body.ingredients[0], basisUnit: 'g', protein: undefined }
+  await alice
+    .post('/api/recipes/nutrition')
+    .send({ ingredients: [mixed] })
+    .expect(400, { code: 'invalid' })
+  assert.equal(prompts.length, 1)
+})

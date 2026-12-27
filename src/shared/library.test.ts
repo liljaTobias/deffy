@@ -66,6 +66,16 @@ test('keeps household quantities and fractions separate from the nutrition basis
   assert.deepEqual(parseIngredient('2 eggs'), { weight: 2, unit: 'pcs', name: 'eggs' })
   assert.deepEqual(parseIngredient('500g chicken'), { weight: 500, unit: 'g', name: 'chicken' })
   assert.deepEqual(parseIngredient('chicken 500 g'), parseIngredient('500g chicken'))
+  assert.deepEqual(parseIngredient('200 grams chicken breast'), {
+    name: 'chicken breast',
+    weight: 200,
+    unit: 'grams',
+  })
+  assert.deepEqual(parseIngredient('2 matskedar olja'), {
+    name: 'olja',
+    weight: 2,
+    unit: 'matskedar',
+  })
   assert.deepEqual(parseIngredient('Parmesan'), { name: 'Parmesan' })
   const cream = {
     ...MEAL,
