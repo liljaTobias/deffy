@@ -6,7 +6,7 @@ import { dirname } from 'node:path'
 
 import { MEAL_SOURCES } from '../shared/model'
 
-import type { LibraryInput, Portion } from '../shared/library'
+import type { Ingredient, LibraryInput, Portion } from '../shared/library'
 
 export const USERS = sqliteTable('users', {
   id: integer().primaryKey(),
@@ -40,6 +40,18 @@ export const LIBRARY = sqliteTable('library', {
   last: text({ mode: 'json' }).$type<Portion>(),
   revision: integer().notNull().default(1),
 })
+export const INGREDIENTS = sqliteTable('ingredients', {
+  userId: integer().references(() => USERS.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  unit: text().notNull(),
+  value: text({ mode: 'json' }).$type<Ingredient>().notNull(),
+})
+export const USAGE = sqliteTable('ai_usage', {
+  kind: text({ enum: ['interpret', 'nutrition', 'meal', 'cache'] }).notNull(),
+  inputTokens: integer(),
+  outputTokens: integer(),
+  hits: integer().notNull().default(0),
+})
 export const MEALS = sqliteTable('meals', {
   id: integer().primaryKey(),
   userId: integer()
@@ -49,6 +61,8 @@ export const MEALS = sqliteTable('meals', {
   date: text().notNull(),
   time: text().notNull(),
   source: text({ enum: MEAL_SOURCES }),
+  requestId: text(),
+  requestHash: text(),
 })
 export const ITEMS = sqliteTable('meal_items', {
   id: integer().primaryKey(),
@@ -73,7 +87,7 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
   sqlite
     .transaction(() => {
       const version = Number(sqlite.pragma('user_version', { simple: true }))
-      if (version < 0 || version > 5) throw Error('Unsupported database version')
+      if (version < 0 || version > 6) throw Error('Unsupported database version')
       if (version === 0) {
         sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -119,6 +133,18 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
         input TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0, last TEXT, revision INTEGER NOT NULL DEFAULT 1);
       CREATE INDEX library_owner ON library(userId);
       PRAGMA user_version = 5;
+    `)
+      }
+      if (version < 6) {
+        sqlite.exec(`
+      CREATE TABLE ingredients (userId INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL, unit TEXT NOT NULL, value TEXT NOT NULL, UNIQUE(userId, name, unit));
+      CREATE UNIQUE INDEX generic_ingredient ON ingredients(name, unit) WHERE userId IS NULL;
+      CREATE TABLE ai_usage (kind TEXT NOT NULL, inputTokens INTEGER, outputTokens INTEGER, hits INTEGER NOT NULL DEFAULT 0);
+      ALTER TABLE meals ADD COLUMN requestId TEXT;
+      ALTER TABLE meals ADD COLUMN requestHash TEXT;
+      CREATE UNIQUE INDEX meal_request ON meals(userId, requestId) WHERE requestId IS NOT NULL;
+      PRAGMA user_version = 6;
     `)
       }
     })

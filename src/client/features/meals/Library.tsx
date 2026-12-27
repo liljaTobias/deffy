@@ -8,6 +8,7 @@ import { Sheet } from '@/components/Sheet'
 import { portion } from '../../../shared/library'
 import { LibraryEditor } from './LibraryEditor'
 import { LogPortion, defaultPortion } from './LogPortion'
+import { RecipeEditor } from './RecipeEditor'
 
 import type { LibraryItem, LibraryInput } from '../../../shared/library'
 import type { Meal } from '../../../shared/model'
@@ -92,6 +93,21 @@ export const Library = ({ children, diary, date, isDeleting, onSave, onClose }: 
       } finally {
         setPending(false)
       }
+    }
+    if (page.initial?.kind === 'recipe') {
+      return (
+        <RecipeEditor
+          initial={page.initial}
+          id={page.id}
+          date={date}
+          isBusy={isBusy}
+          onBack={handleShowList}
+          onClose={onClose}
+          onSave={handleChange}
+          onLog={onSave}
+          onRemove={() => handleChange()}
+        />
+      )
     }
     return (
       <Sheet
