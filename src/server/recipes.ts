@@ -26,19 +26,24 @@ const FORMAT = z.object({
 })
 const INGREDIENT_HEADING = /^\s*(ingredients|ingredienser)\b\s*:?\s*/i
 const INSTRUCTION =
-  /^(?:cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b/i
+  /^(?:\d+[.)]\s+|(?:add|tillsätt|cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b)/i
 const explicitRows = (text: string) => {
   const rows: string[] = []
   let isIngredientList = false
   for (const line of text.split('\n')) {
-    if (INGREDIENT_HEADING.test(line) || /^\s*[-*•]/.test(line)) {
+    if (INSTRUCTION.test(line.trim())) continue
+    const list = line.split(/\s+(?:with|med)\s+/i)
+    if (list.length > 1 || INGREDIENT_HEADING.test(line) || /^\s*[-*•]/.test(line)) {
       isIngredientList = true
     }
-    const parts = line
+    const hasTitle =
+      list.length > 1 && !parseIngredient(list[0]).weight && !/\d\s*(g|kg|ml|dl)\b/i.test(list[0])
+    const parts = (hasTitle ? list.slice(1) : list)
+      .join(', ')
       .replace(INGREDIENT_HEADING, '')
       .replace(/^[^:]+:\s*(?=\d)/, '')
       .replace(/^\s*[-*•]\s*/, '')
-      .split(/,(?!\d)|;|\s+(?:with|med|and|och)\s+/i)
+      .split(/,(?!\d)|;|\s+(?:and|och)\s+/i)
     for (const part of parts) {
       const phrase = part.trim().replace(/[.!]$/, '')
       if (
@@ -128,7 +133,7 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
     if (!weight) throw Error()
     const quantityText = parsed.weight ? parsed.quantityText : item.quantity
     return DRAFT_INGREDIENT.parse({
-      name: parsed.weight ? parsed.name : item.name,
+      name: parsed.name || item.name,
       unit: parsed.unit ?? item.unit,
       weight,
       quantityText,

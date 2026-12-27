@@ -434,3 +434,30 @@ test('preserves corrected egg conversions when completing partial labels from th
   }
   assert.equal(prompts.length, 1)
 })
+
+test('retains explicit product details, checks unmeasured lists and ignores numbered steps', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  const soup = {
+    name: 'Soup',
+    servings: 2,
+    hasTooManyIngredients: false,
+    ingredients: [suggested('carrots', 'carrots')],
+  }
+  queue.push(
+    soup,
+    {
+      ...soup,
+      ingredients: [
+        suggested('500 g chicken', 'chicken'),
+        suggested('Cream 15%', 'Cream', '2', 'dl'),
+      ],
+    },
+    { items: [estimate(0, 110), estimate(1, 150, 'ml')] },
+  )
+  await draft('Soup with carrots, mushrooms and leeks').expect(400, { code: 'estimateFailed' })
+  const result = await draft(
+    'Soup\nIngredients:\n500 g chicken\nCream 15%\n1. Mix well.\nAdd the chicken and cook for 10 minutes.',
+  ).expect(200)
+  assert.equal(result.body.ingredients[1].name, 'Cream 15%')
+  assert.match(prompts[2], /cream 15%/)
+})

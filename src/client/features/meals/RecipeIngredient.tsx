@@ -121,6 +121,17 @@ export const RecipeIngredient = ({
     })
   }
   const handleUnit = (unit: string) => {
+    if (hasValues && !food.isPer100) {
+      if (!window.confirm(t('recipe.clearWarning'))) return
+      replace({
+        name: food.name,
+        weight: food.weight,
+        quantityText: food.quantityText,
+        unit,
+        isPer100: false,
+      })
+      return
+    }
     const next = metricBasis(unit)
     replace({
       ...food,

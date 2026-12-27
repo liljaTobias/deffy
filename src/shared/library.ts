@@ -35,7 +35,13 @@ export const metricBasis = (unit: string) => {
   return { basisUnit, conversion }
 }
 
-const QUANTITY_PATTERN = /^(?:(?:\d+\s+)?\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:[.,]\d+)?)/u
+const QUANTITY_TOKEN = /(?:(?:\d+\s+)?\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:[.,]\d+)?)/u
+const QUANTITY_PATTERN = new RegExp('^' + QUANTITY_TOKEN.source, 'u')
+const TRAILING_AMOUNT = new RegExp(
+  '^(.+?\\S|\\S)\\s+(' + QUANTITY_TOKEN.source + ')\\s*(\\p{L}+)$',
+  'u',
+)
+
 export const parseQuantity = (text: string) => {
   const trimmed = text.trim()
   if (trimmed.match(QUANTITY_PATTERN)?.[0] !== trimmed) return
@@ -77,7 +83,7 @@ export type DraftIngredient = z.infer<typeof DRAFT_INGREDIENT>
 export const parseIngredient = (line: string) => {
   const original = line.trim()
   const unmeasured: DraftIngredient = { name: original }
-  const trailing = original.match(/^(.+?)\s+(\d+(?:[.,/]\d+)?)\s*(\p{L}+)$/u)
+  const trailing = original.match(TRAILING_AMOUNT)
   const name =
     trailing && metricBasis(trailing[3])
       ? [trailing[2], trailing[3], trailing[1]].join(' ')
