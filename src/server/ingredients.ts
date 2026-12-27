@@ -86,7 +86,7 @@ const label = (
   unit,
   isPer100: true,
   basisUnit: unit,
-  estimated: isEstimated,
+  isEstimated,
   ...NUTRITION.parse(source),
 })
 
@@ -99,14 +99,14 @@ export const rememberCorrections = (
   if (input.kind !== 'recipe') return
   const old = previous?.kind === 'recipe' ? previous.ingredients : []
   for (const item of input.ingredients) {
-    if (item.estimated || !item.isPer100) continue
+    if (item.isEstimated || !item.isPer100) continue
     const unit = item.basisUnit ?? metricBasis(item.unit ?? 'g')!.basisUnit
     const name = normalize(item.name)
     if (
       old.some(
         row =>
           row.isPer100 &&
-          !row.estimated &&
+          !row.isEstimated &&
           normalize(row.name) === name &&
           (row.basisUnit ?? metricBasis(row.unit ?? 'g')?.basisUnit) === unit &&
           row.calories === item.calories &&
@@ -178,8 +178,11 @@ For g or ml use conversion 1. Never assume volume equals mass. Do not invent mis
 
 const basisFor = (row: DraftIngredient) => {
   if (!row.unit) return
-  if (/^(st|pcs)$/i.test(row.unit) && /^(eggs?|ägg)$/i.test(row.name)) {
-    return { basisUnit: 'g' as const, conversion: 50 }
+  if (row.basisUnit && row.conversion) {
+    return { basisUnit: row.basisUnit, conversion: row.conversion }
+  }
+  if (row.basisUnit !== 'ml' && /^(st|pcs)$/i.test(row.unit) && /^(eggs?|ägg)$/i.test(row.name)) {
+    return { basisUnit: 'g' as const, conversion: row.conversion ?? 50 }
   }
   return metricBasis(row.unit)
 }
@@ -192,7 +195,7 @@ const fill = (row: DraftIngredient, source: Ingredient, conversion: number) => {
     value => value !== undefined,
   )
   const isPer100 = !hasValues || (row.isPer100 ?? true)
-  const isMixed = hasValues && !!row.estimated !== !!source.estimated
+  const isMixed = hasValues && !!row.isEstimated !== !!source.isEstimated
   const ratio = isPer100 ? 1 : (weight * conversion) / 100
   return INGREDIENT.parse({
     ...row,
@@ -201,7 +204,7 @@ const fill = (row: DraftIngredient, source: Ingredient, conversion: number) => {
     isPer100,
     basisUnit: isPer100 ? basisUnit : undefined,
     conversion: isPer100 && unit !== basisUnit ? conversion : undefined,
-    estimated: source.estimated && !isMixed,
+    isEstimated: source.isEstimated && !isMixed,
     hasEstimates: row.hasEstimates || source.hasEstimates || isMixed,
     uncertain: row.uncertain || !row.weight || !metricBasis(unit!),
     calories: row.calories ?? Math.round(source.calories * ratio),

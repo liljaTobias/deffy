@@ -159,10 +159,10 @@ export const RecipeIngredient = ({
     if (key === 'conversion') {
       next.uncertain = false
     } else {
-      if (next.estimated) {
+      if (next.isEstimated) {
         next.hasEstimates = true
       }
-      next.estimated = false
+      next.isEstimated = false
     }
     setRaw({ ...raw, [key]: value })
     setBase(INGREDIENT.safeParse(next).data)
@@ -249,7 +249,7 @@ export const RecipeIngredient = ({
                   >
                     {match.name}
                     <small className="text-muted">
-                      {t(match.estimated ? 'recipe.estimated' : 'recipe.personal')} ·{' '}
+                      {t(match.isEstimated ? 'recipe.estimated' : 'recipe.personal')} ·{' '}
                       {match.calories} kcal / 100 {match.unit}
                       {match.hasEstimates && ' · ' + t('recipe.mixed')}
                     </small>
@@ -322,7 +322,7 @@ export const RecipeIngredient = ({
           )}
           {food.calories !== undefined && (
             <p className="mt-0">
-              {t(food.estimated ? 'recipe.estimated' : 'recipe.personal')}
+              {t(food.isEstimated ? 'recipe.estimated' : 'recipe.personal')}
               {food.hasEstimates && ' · ' + t('recipe.mixed')}
             </p>
           )}

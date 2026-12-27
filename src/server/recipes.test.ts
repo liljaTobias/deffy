@@ -89,7 +89,7 @@ test('batches distinct foods and prefers exact private labels over generic estim
     { kind: 'nutrition', inputTokens: 84, outputTokens: 12, hits: 0 },
     { kind: 'cache', inputTokens: null, outputTokens: null, hits: 2 },
   ])
-  const correction = { ...cold.body.ingredients[0], calories: 111, estimated: false }
+  const correction = { ...cold.body.ingredients[0], calories: 111, isEstimated: false }
   const variant = { ...correction, name: 'Private Brand cream 15%', unit: 'ml', basisUnit: 'ml' }
   await alice
     .post('/api/library')
@@ -100,7 +100,7 @@ test('batches distinct foods and prefers exact private labels over generic estim
   assert.equal(result.body[0].calories, 111)
   const shared = await bob.get('/api/ingredients?q=chick').expect(200)
   assert.equal(shared.body[0].calories, 120)
-  assert.equal(shared.body[0].estimated, true)
+  assert.equal(shared.body[0].isEstimated, true)
   await bob.get('/api/ingredients?q=priv').expect(200, [])
   queue.push({ items: [estimate(0, 410, 'ml'), estimate(1, 140)] })
   const mixed = await nutrition(
@@ -126,7 +126,12 @@ test('preserves explicit servings, amounts and units, rejects omissions and coun
     suggested('2 dl cream', 'cream'),
     suggested('Parmesan', 'Parmesan'),
   ]
-  const interpreted = { name: 'Chicken pasta', tooMany: false, servings: 8, ingredients }
+  const interpreted = {
+    name: 'Chicken pasta',
+    hasTooManyIngredients: false,
+    servings: 8,
+    ingredients,
+  }
   queue.push(interpreted, {
     items: [estimate(0, 150), estimate(1, 300), estimate(2, 135, 'ml'), estimate(3, 420)],
   })
@@ -168,7 +173,7 @@ test('supports dish suggestions, long Swedish recipes and fractions through 30 r
     {
       name: 'Omelett',
       servings: 1,
-      tooMany: false,
+      hasTooManyIngredients: false,
       ingredients: [suggested('', 'ägg', '2', 'st')],
     },
     { items: [estimate(0, 140)] },
@@ -183,7 +188,7 @@ test('supports dish suggestions, long Swedish recipes and fractions through 30 r
     'Gör så här:\n' +
     'Koka upp. '.repeat(60)
   queue.push(
-    { name: 'Gröt', servings: 2, tooMany: false, ingredients },
+    { name: 'Gröt', servings: 2, hasTooManyIngredients: false, ingredients },
     { items: [estimate(0, 45, 'ml')] },
   )
   const batch = await draft(text).expect(200)
@@ -302,7 +307,7 @@ test('accepts preparation notes and keeps the supplied amounts and servings ahea
     {
       name: 'Soup',
       servings: 10,
-      tooMany: false,
+      hasTooManyIngredients: false,
       ingredients: [
         suggested('500 g chicken, diced', 'chicken'),
         suggested('water 500 ml', 'water'),
@@ -327,7 +332,7 @@ test('blocks a duplicate in-flight import and rejects reordered ingredient lines
   queue.push({
     name: 'Gröt',
     servings: 2,
-    tooMany: false,
+    hasTooManyIngredients: false,
     ingredients: [suggested('salt', 'salt'), suggested('2 dl mjölk', 'mjölk')],
   })
   await draft(PAGE).expect(400, { code: 'importFailed' })
@@ -345,7 +350,7 @@ test('rejects missing counted foods or seasonings and ignores cooking times', as
     suggested('1 onion', 'onion'),
     suggested('Salt', 'Salt'),
   ]
-  const result = { name: 'Soup', servings: 0, tooMany: false, ingredients }
+  const result = { name: 'Soup', servings: 0, hasTooManyIngredients: false, ingredients }
   queue.push(
     { ...result, ingredients: ingredients.slice(0, 1) },
     { ...result, ingredients: ingredients.slice(0, 3) },
@@ -366,7 +371,7 @@ test('keeps reusable generic estimates from mixed batches private and rejects in
   queue.push({ items: [estimate(0, 45, 'ml'), estimate(1, 12)] })
   await nutrition(milk, { name: '2 g saffron' })
   const warm = await nutrition(milk)
-  assert.equal(warm.body.ingredients[0].estimated, true)
+  assert.equal(warm.body.ingredients[0].isEstimated, true)
   const bob = await login('bob')
   await bob.get('/api/ingredients?q=milk').expect(200, [])
   const mixed = { ...warm.body.ingredients[0], basisUnit: 'g', protein: undefined }
@@ -374,5 +379,58 @@ test('keeps reusable generic estimates from mixed batches private and rejects in
     .post('/api/recipes/nutrition')
     .send({ ingredients: [mixed] })
     .expect(400, { code: 'invalid' })
+  assert.equal(prompts.length, 1)
+})
+
+test('checks lists after titles and counts while keeping headingless instructions out of the yield', async t => {
+  const { draft, queue } = await fixture(t)
+  const omelette = {
+    name: 'Omelette',
+    servings: 0,
+    hasTooManyIngredients: false,
+    ingredients: [suggested('2 eggs', 'eggs')],
+  }
+  const pasta = {
+    ...omelette,
+    ingredients: [suggested('300 g pasta', 'pasta'), suggested('parmesan', 'parmesan')],
+  }
+  queue.push(pasta, omelette, omelette, { items: [estimate(0, 140)] })
+  await draft('Chicken pasta for 4: 500 g chicken, 300 g pasta and parmesan').expect(400, {
+    code: 'estimateFailed',
+  })
+  await draft('Omelette\n2 eggs\nsalt\npepper').expect(400, { code: 'estimateFailed' })
+  const complete = await draft('Omelette\nIngredients:\n2 eggs\nCook for 10-15 minutes.').expect(
+    200,
+  )
+  assert.equal(complete.body.servings, undefined)
+  assert.equal(complete.body.ingredients.length, 1)
+})
+
+test('preserves corrected egg conversions when completing partial labels from the provider or cache', async t => {
+  const { queue, nutrition, prompts } = await fixture(t)
+  const eggs = {
+    name: 'eggs',
+    weight: 2,
+    unit: 'pcs',
+    isPer100: true,
+    basisUnit: 'g',
+    conversion: 65,
+    protein: 13,
+  }
+  queue.push({ items: [estimate(0, 140), estimate(1, 110, 'ml')] })
+  for (let i = 0; i < 2; i++) {
+    const result = await nutrition(eggs, { ...eggs, basisUnit: 'ml' })
+    assert.deepEqual(
+      result.body.ingredients.map(({ conversion, protein, basisUnit }: typeof eggs) => [
+        conversion,
+        protein,
+        basisUnit,
+      ]),
+      [
+        [65, 13, 'g'],
+        [65, 13, 'ml'],
+      ],
+    )
+  }
   assert.equal(prompts.length, 1)
 })

@@ -102,7 +102,7 @@ for (const [locale, { editor, recipe, log, ai, error }] of Object.entries({
                 weight: 40,
                 unit: 'g',
                 calories: 420,
-                estimated: true,
+                isEstimated: true,
                 uncertain: true,
               },
             ],
@@ -160,7 +160,7 @@ for (const [locale, { editor, recipe, log, ai, error }] of Object.entries({
           return Response.json({ code: 'importFailed' }, { status: 400 })
         }
         if (path === '/api/ingredients?q=Be') {
-          return Response.json([{ ...BASE, weight: 100, unit: 'g', estimated: false }])
+          return Response.json([{ ...BASE, weight: 100, unit: 'g', isEstimated: false }])
         }
         if (path === '/api/recipes/nutrition') {
           submitted.push(JSON.parse(String(request.body)))
@@ -173,7 +173,7 @@ for (const [locale, { editor, recipe, log, ai, error }] of Object.entries({
                 unit: 'dl',
                 basisUnit: 'ml',
                 conversion: 100,
-                estimated: true,
+                isEstimated: true,
                 calories: 100,
               },
             ],
@@ -231,7 +231,7 @@ test('keeps label values through incompatible units and converts compatible base
       onBack={() => {}}
       onClose={() => {}}
       isBusy={false}
-      initial={{ kind: 'recipe', name: 'Chili', ingredients: [{ ...BASE, estimated: true }] }}
+      initial={{ kind: 'recipe', name: 'Chili', ingredients: [{ ...BASE, isEstimated: true }] }}
       onRemove={async () => {}}
       onSave={async () => {}}
     />,

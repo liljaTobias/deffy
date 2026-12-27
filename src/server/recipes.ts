@@ -13,7 +13,7 @@ import type { readRecipePage } from './recipePage'
 const FORMAT = z.object({
   name: z.string(),
   servings: z.number(),
-  tooMany: z.boolean(),
+  hasTooManyIngredients: z.boolean(),
   ingredients: z.array(
     z.object({
       source: z.string(),
@@ -24,24 +24,27 @@ const FORMAT = z.object({
     }),
   ),
 })
+const INGREDIENT_HEADING = /^\s*(ingredients|ingredienser)\b\s*:?\s*/i
+const INSTRUCTION =
+  /^(?:cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b/i
 const explicitRows = (text: string) => {
   const rows: string[] = []
   let isIngredientList = false
   for (const line of text.split('\n')) {
-    const heading = /^\s*(ingredients|ingredienser)\b\s*:?\s*/i
-    if (heading.test(line)) {
+    if (INGREDIENT_HEADING.test(line) || /^\s*[-*•]/.test(line)) {
       isIngredientList = true
     }
     const parts = line
-      .replace(heading, '')
+      .replace(INGREDIENT_HEADING, '')
+      .replace(/^[^:]+:\s*(?=\d)/, '')
       .replace(/^\s*[-*•]\s*/, '')
       .split(/,(?!\d)|;|\s+(?:with|med|and|och)\s+/i)
-    let hasAmount = false
     for (const part of parts) {
       const phrase = part.trim().replace(/[.!]$/, '')
-      const row = parseIngredient(phrase)
       if (
         !phrase ||
+        INSTRUCTION.test(phrase) ||
+        /^(?:serves?|servings|portioner|för)\s*:?\s*\d/i.test(phrase) ||
         phrase.endsWith(':') ||
         /^\d+(?:[.,]\d+)?\s*(servings?|portioner|personer|people|mins?|minutes?|minuter|hours?|timmar)\b/i.test(
           phrase,
@@ -49,10 +52,10 @@ const explicitRows = (text: string) => {
       ) {
         continue
       }
-      if (row.weight) {
+      if (parseIngredient(phrase).weight) {
         rows.push(phrase)
-        hasAmount = true
-      } else if (isIngredientList || (hasAmount && parts.length > 1)) {
+        isIngredientList = true
+      } else if (isIngredientList) {
         // Distinguish preparation notes from a final unmeasured ingredient.
         if (
           /^(?:finely |roughly |thinly )?(?:diced|chopped|sliced|minced|peeled|grated|crushed|drained|divided|cubed|cut|riven|rivet|tärnad\w*|(?:fin|grov)?hacka\w*|skivad\w*|skalad\w*)\b/i.test(
@@ -72,7 +75,7 @@ const suppliedServings = (text: string) => {
   const count =
     text.match(/\b(\d+(?:[.,]\d+)?)\s*(?:servings?|portioner|personer|people)\b/i) ??
     text.match(
-      /(?:^|\s)(?:serves|för|for|servings:?|portioner:?)\s+(\d+(?:[.,]\d+)?)\b(?!\s*(?:mins?|minutes?|hours?|timmar|minuter|seconds?|sekunder|hrs?)\b)/i,
+      /(?:^|\s)(?:serves|för|for|servings:?|portioner:?)\s+(\d+(?:[.,]\d+)?)(?=\s*(?:$|[,:;.!](?!\d)|with\b|med\b))/im,
     )
   if (count) return AMOUNT.parse(Number(count[1].replace(',', '.')))
 }
@@ -90,9 +93,9 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   and fat percentage. Keep numeric quantities (including fractions) as strings and units (use pcs for counts).
   Supply a plausible quantity if absent and set uncertain for any assumed amount or conversion.
   ONLY for a dish name without an ingredient list, suggest ingredients, use empty sources and uncertain=true.
-  If more than 30 ingredients set tooMany=true. If no food return an empty array.`
+  If more than 30 ingredients set hasTooManyIngredients=true. If no food return an empty array.`
   const result = FORMAT.parse(await generate('interpret', system, source, FORMAT))
-  if (result.tooMany || result.ingredients.length > 30) throw Error('tooMany')
+  if (result.hasTooManyIngredients || result.ingredients.length > 30) throw Error('tooMany')
   if (!result.ingredients.length) throw Error()
   if (lines && lines.length !== result.ingredients.length) throw Error('importFailed')
   let position = 0

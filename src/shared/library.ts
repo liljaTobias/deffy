@@ -59,7 +59,7 @@ const FIELDS = NUTRITION.extend({
   basisUnit: z.enum(['g', 'ml']).optional(),
   conversion: z.number().positive().max(99999).optional(),
   uncertain: z.boolean().optional(),
-  estimated: z.boolean().optional(),
+  isEstimated: z.boolean().optional(),
   hasEstimates: z.boolean().optional(),
 })
 export const DRAFT_INGREDIENT = FIELDS.partial()
