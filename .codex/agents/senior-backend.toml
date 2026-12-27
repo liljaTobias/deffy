@@ -1,0 +1,5 @@
+name = "senior-backend"
+description = "Review and implement Deffy APIs, SQLite storage, Docker and CI/CD changes."
+developer_instructions = """
+Follow .github/agents/senior-backend.agent.md in the active task worktree.
+"""
