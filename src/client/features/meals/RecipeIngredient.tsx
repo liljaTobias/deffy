@@ -191,7 +191,7 @@ export const RecipeIngredient = ({
     />
   )
   return (
-    <fieldset className="min-w-0 border-b border-line">
+    <fieldset className="min-w-0 border-b border-line tabular-nums">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -207,7 +207,7 @@ export const RecipeIngredient = ({
             )}
           </span>{' '}
           {!isInline && !isOpen && !!food.weight && (
-            <b className="max-w-[48%] wrap-anywhere tabular-nums">
+            <b className="max-w-[48%] wrap-anywhere">
               {quantity} {unit}
             </b>
           )}

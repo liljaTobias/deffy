@@ -490,15 +490,26 @@ test('keeps the ingredient list after preparation time metadata', async t => {
   const text =
     'Omelette\nPreparation time: 20 min\nServes 4\nIngredients:\n8 eggs\n2 tomatoes\nInstructions:\nCook.'
   const result = { name: 'Omelette', servings: 1, hasTooManyIngredients: false }
+  const incomplete = { ...result, ingredients: [suggested('', 'eggs', '2', 'pcs')] }
   queue.push(
-    { ...result, ingredients: [suggested('', 'eggs', '2', 'pcs')] },
+    incomplete,
+    incomplete,
+    incomplete,
     { ...result, ingredients: [suggested('8 eggs', 'eggs'), suggested('2 tomatoes', 'tomatoes')] },
     { items: [estimate(0, 140), { ...estimate(1, 20), conversion: 80 }] },
   )
   await draft(text).expect(400, { code: 'estimateFailed' })
+  await draft(text.replace('Preparation time', 'Preparation')).expect(400, {
+    code: 'estimateFailed',
+  })
+  await draft(text.replace('Preparation time', 'Tillagning')).expect(400, {
+    code: 'estimateFailed',
+  })
   const complete = await draft(text).expect(200)
-  assert.match(prompts[1], /8 eggs\n2 tomatoes/)
-  assert.doesNotMatch(prompts[1], /Cook/)
+  for (const prompt of prompts.slice(0, 4)) {
+    assert.match(prompt, /8 eggs\n2 tomatoes/)
+    assert.doesNotMatch(prompt, /Cook/)
+  }
   const recipe = RECIPE.parse(complete.body)
   assert.equal(recipe.servings, 4)
   assert.deepEqual(
@@ -557,9 +568,33 @@ test('checks unmeasured ingredients before the first quantity and ignores inline
     hasTooManyIngredients: false,
     ingredients: [suggested('500 g chicken', 'chicken')],
   }
-  queue.push(soup, soup, { items: [estimate(0, 110)] })
+  queue.push(
+    soup,
+    soup,
+    { ...soup, ingredients: [suggested('Soup', 'Soup'), ...soup.ingredients] },
+    soup,
+    { items: [estimate(0, 110)] },
+  )
   await draft('Basil, salt, 500 g chicken').expect(400, { code: 'estimateFailed' })
+  await draft('Soup for 4, salt, basil, 500 g chicken').expect(400, { code: 'estimateFailed' })
+  await draft('Soup for 4, 500 g chicken').expect(400, { code: 'estimateFailed' })
   const complete = await draft('Soup\n500 g chicken\nInstructions: Cook until done.').expect(200)
   assert.equal(complete.body.ingredients[0].weight, 500)
-  assert.doesNotMatch(prompts[1], /Cook until done/)
+  assert.doesNotMatch(prompts[3], /Cook until done/)
+})
+
+test('preserves the preparation state after a comma as part of the food', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  queue.push(
+    {
+      name: 'Pasta',
+      servings: 2,
+      hasTooManyIngredients: false,
+      ingredients: [suggested('500 g pasta, cooked', 'pasta'), suggested('2 dl cream', 'cream')],
+    },
+    { items: [estimate(0, 150), estimate(1, 120, 'ml')] },
+  )
+  const complete = await draft('Pasta\nIngredients:\n500 g pasta, cooked\n2 dl cream').expect(200)
+  assert.equal(complete.body.ingredients[0].name, 'pasta, cooked')
+  assert.match(prompts[1], /pasta, cooked/)
 })
