@@ -46,6 +46,7 @@ const INSTRUCTION =
   /^(?:add|tillsätt|cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b/i
 const explicitRows = (lines: string[]) => {
   const rows: string[] = []
+  let titleFood: string | undefined
   let isIngredientList = false
   for (const [lineIndex, raw] of lines.entries()) {
     const line = raw
@@ -63,6 +64,9 @@ const explicitRows = (lines: string[]) => {
     }
     const hasTitle =
       list.length > 1 && !parseIngredient(list[0]).weight && !/\d\s*(g|kg|ml|dl)\b/i.test(list[0])
+    if (hasTitle && list.length === 2 && !parseIngredient(list[1]).weight) {
+      titleFood = list[1]
+    }
     const parts = (hasTitle ? list.slice(1) : list)
       .join(', ')
       .replace(/^[^:]+:\s*(?=\d)/, '')
@@ -107,6 +111,17 @@ const explicitRows = (lines: string[]) => {
         rows.push(phrase)
       }
     }
+  }
+  // "Pasta with chicken" can introduce a measured chicken row without an Ingredients heading.
+  if (
+    titleFood &&
+    rows[0] === titleFood &&
+    rows.slice(1).some(row => {
+      const { name, weight } = parseIngredient(row)
+      return weight && name.toLowerCase() === titleFood?.toLowerCase()
+    })
+  ) {
+    rows.shift()
   }
   return rows
 }

@@ -655,3 +655,26 @@ test('keeps written serving counts and unmeasured foods below the title', async 
   const swedish = await draft('Soppa för fyra' + list).expect(200)
   assert.equal(swedish.body.servings, 4)
 })
+
+test('counts measured foods once when repeated in a title and still requires separate seasonings', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [title, chicken, missing] of [
+    ['Pasta med kyckling', 'kyckling', 'Pasta med salt'],
+    ['Pasta with chicken', 'chicken', 'Pasta with salt'],
+  ]) {
+    const list = '\n300 g pasta\n500 g ' + chicken
+    const recipe = {
+      name: title,
+      servings: 2,
+      hasTooManyIngredients: false,
+      ingredients: [suggested('300 g pasta', 'pasta'), suggested('500 g ' + chicken, chicken)],
+    }
+    queue.push(recipe, recipe, { items: [estimate(0, 320), estimate(1, 110)] })
+    await draft(missing + list).expect(400, { code: 'estimateFailed' })
+    const result = await draft(title + list).expect(200)
+    assert.deepEqual(
+      result.body.ingredients.map((row: { weight: number }) => row.weight),
+      [300, 500],
+    )
+  }
+})
