@@ -678,3 +678,45 @@ test('counts measured foods once when repeated in a title and still requires sep
     )
   }
 })
+
+test('keeps both foods and the requested serving in an unmeasured dish with an addition', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [prefix, base, join, addition, oats, water] of [
+    ['En portion ', 'havregrynsgröt', ' med ', 'proteinpulver', 'havregryn', 'vatten'],
+    ['One serving of ', 'oatmeal', ' with ', 'protein powder', 'oats', 'water'],
+  ]) {
+    const name = prefix + base + join + addition
+    const recipe = { name, servings: 4, hasTooManyIngredients: false }
+    const powder = suggested(addition, addition)
+    const porridge = suggested(base, base, '200')
+    const cooked = [suggested('', oats), suggested('', water, '150', 'ml')]
+    for (const ingredients of [[powder], [porridge], cooked]) {
+      queue.push({ ...recipe, ingredients })
+      await draft(name).expect(400, { code: 'estimateFailed' })
+    }
+    for (const ingredients of [
+      [porridge, powder],
+      [{ ...porridge, source: prefix + base }, powder],
+      [...cooked, { ...powder, source: '' }],
+      [...cooked, powder],
+    ]) {
+      queue.push(
+        { ...recipe, ingredients },
+        {
+          items: [
+            estimate(0, 100),
+            estimate(1, 100, ingredients.length === 3 ? 'ml' : 'g'),
+            estimate(2, 100),
+          ],
+        },
+      )
+      const { body } = await draft(name).expect(200)
+      assert.equal(body.servings, 1)
+      assert.deepEqual(
+        body.ingredients.map((row: { name: string }) => row.name),
+        ingredients.map(item => item.name),
+      )
+      assert.ok(body.ingredients.every((row: { uncertain: boolean }) => row.uncertain))
+    }
+  }
+})
