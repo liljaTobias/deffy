@@ -170,7 +170,7 @@ const FORMAT = z.object({
     }),
   ),
 })
-const BATCH = z.object({ items: z.array(z.looseObject({ id: z.int() })) })
+const BATCH = z.object({ items: z.array(z.unknown()) })
 const ESTIMATE = FORMAT.shape.items.element.extend({
   ...NUTRITION.shape,
   conversion: z.number().positive().max(99999),
@@ -274,13 +274,13 @@ export const resolveNutrition = async (
   )
   try {
     const { items } = BATCH.parse(await generate('nutrition', INSTRUCTIONS, text, FORMAT))
-    if (items.length !== batch.length || items.some((item, index) => item.id !== index)) {
-      throw Error()
-    }
     let hasErrors = false
     db.transaction(tx => {
       for (const [id, { name, unit, basisUnit, rows }] of batch.entries()) {
-        const item = ESTIMATE.safeParse(items[id]).data
+        const matches = items.filter(
+          item => item && typeof item === 'object' && 'id' in item && item.id === id,
+        )
+        const item = matches.length === 1 ? ESTIMATE.safeParse(matches[0]).data : undefined
         if (
           !item ||
           (basisUnit && basisUnit !== item.basisUnit) ||

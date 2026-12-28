@@ -44,6 +44,11 @@ const explicitRows = (text: string) => {
       .replace(/^[^:]+:\s*(?=\d)/, '')
       .replace(/^\s*[-*•]\s*/, '')
       .split(/,(?!\d)|;|\s+(?:and|och)\s+/i)
+    // A comma-separated list may begin with several foods that have no quantity.
+    const isDelimited = /,(?!\d)|;/.test(line)
+    if (isDelimited && !suppliedServings(line)) {
+      isIngredientList = true
+    }
     for (const [index, part] of parts.entries()) {
       const phrase = part.trim().replace(/[.!]$/, '')
       if (
@@ -90,7 +95,7 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   const source = lines
     ? text
     : text.split(
-        /^[ \t]*(?:instructions|directions|preparation|method|gör så här|tillagning|förberedelser)[ \t]*:?[ \t]*\r?$/im,
+        /^[ \t]*(?:instructions|directions|preparation|method|gör så här|tillagning|förberedelser)[ \t]*(?::|\r?$)/im,
         1,
       )[0]
   const explicit = lines ? [] : explicitRows(source)

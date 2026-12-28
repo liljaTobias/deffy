@@ -145,7 +145,7 @@ export const RECIPE = z.object({
 export type Recipe = z.infer<typeof RECIPE>
 export type RecipeDraft = Omit<Recipe, 'ingredients'> & {
   ingredients: DraftIngredient[]
-  error?: string
+  error?: 'timeout' | 'limited' | 'unavailable' | 'estimateFailed'
 }
 
 export const LIBRARY_INPUT = z.discriminatedUnion('kind', [

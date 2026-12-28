@@ -506,3 +506,60 @@ test('keeps the ingredient list after preparation time metadata', async t => {
     [8, 2],
   )
 })
+
+test('keeps uniquely identified estimates across omissions and retries only unresolved foods', async t => {
+  const { nutrition, queue, prompts, login, alice } = await fixture(t)
+  const foods = ['milk', 'saffron', 'butter', 'salt', 'chicken'].map(name => ({
+    name: '100 g ' + name,
+  }))
+  queue.push(
+    { items: [estimate(4, 120), estimate(0, 55)] },
+    {
+      items: [
+        { ...estimate(0, 10), id: undefined },
+        estimate(1, 710),
+        { ...estimate(2, 7), id: '2' },
+      ],
+    },
+    { items: [estimate(0, 310), estimate(1, 5), estimate(1, 500)] },
+    { items: [estimate(0, 0)] },
+  )
+  const first = await nutrition(...foods)
+  assert.equal(first.body.error, 'estimateFailed')
+  assert.equal(first.body.ingredients[0].calories, 55)
+  assert.equal(first.body.ingredients[4].calories, 120)
+  const bob = await login('bob')
+  await bob.get('/api/ingredients?q=milk').expect(200, [])
+  const second = await nutrition(...foods)
+  assert.equal(second.body.error, 'estimateFailed')
+  assert.doesNotMatch(prompts[1], /milk|chicken/)
+  assert.equal(second.body.ingredients[2].calories, 710)
+  assert.equal(second.body.ingredients[1].calories, undefined)
+  assert.equal(second.body.ingredients[3].calories, undefined)
+  await bob.get('/api/ingredients?q=butter').expect(200, [])
+  const third = await nutrition(...second.body.ingredients)
+  assert.equal(third.body.error, 'estimateFailed')
+  assert.doesNotMatch(prompts[2], /milk|chicken|butter/)
+  assert.equal(third.body.ingredients[1].calories, 310)
+  assert.equal(third.body.ingredients[3].calories, undefined)
+  await alice.get('/api/ingredients?q=salt').expect(200, [])
+  const last = await nutrition(...third.body.ingredients)
+  assert.equal(last.body.error, undefined)
+  assert.equal(last.body.ingredients[3].calories, 0)
+  assert.deepEqual(JSON.parse(prompts[3]), [{ id: 0, name: 'salt', unit: 'g', basisUnit: 'g' }])
+})
+
+test('checks unmeasured ingredients before the first quantity and ignores inline directions', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  const soup = {
+    name: 'Soup',
+    servings: 2,
+    hasTooManyIngredients: false,
+    ingredients: [suggested('500 g chicken', 'chicken')],
+  }
+  queue.push(soup, soup, { items: [estimate(0, 110)] })
+  await draft('Basil, salt, 500 g chicken').expect(400, { code: 'estimateFailed' })
+  const complete = await draft('Soup\n500 g chicken\nInstructions: Cook until done.').expect(200)
+  assert.equal(complete.body.ingredients[0].weight, 500)
+  assert.doesNotMatch(prompts[1], /Cook until done/)
+})
