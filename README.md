@@ -22,6 +22,16 @@ Choose **Estimate with Gemini** to send the description and estimation instructi
 
 On upgrade, Deffy stops using personal OpenAI keys. Existing encrypted entries remain in the database. Revoke unused keys with OpenAI.
 
+## Recipes in My meals
+
+Open **Add meal → My meals → New recipe**. Paste up to 12,000 characters, enter a dish name, paste a public recipe link or start manually. Review up to 30 ingredients. Editing the number of servings divides the same batch differently. **Double recipe** doubles amounts and servings and clears the measured finished weight. You can save without a yield and add it later. **Save & log 1 serving** also records an independent copy on the selected day.
+
+**Create recipe** can send text to Gemini for interpretation. For links, the server fetches a public HTTP(S) page on a standard port and reads Recipe JSON-LD from UTF-8 HTML (up to 2 MiB). Only ingredient lines may need interpretation. If import fails, paste the text instead. Saved links stay private and reopening never fetches the page.
+
+**Estimate missing nutrition** and recipe creation reuse your saved package values and compatible generic estimates, then request unresolved foods in one batch. Only estimates for a limited vocabulary of generic foods can be shared across accounts. Typing, adjusting amounts, saving and logging never call Gemini.
+
+The SQLite table `ai_usage` records provider requests by `kind` with reported `inputTokens` and `outputTokens` (NULL when unavailable). Rows with `kind = 'cache'` count successful suggestion searches and reused ingredient matches in `hits`. The table contains no prompts, URLs or account identifiers.
+
 ## Docker
 
 ```sh

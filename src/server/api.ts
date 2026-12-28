@@ -18,7 +18,7 @@ import type { ErrorRequestHandler } from 'express'
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
-export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes()) => {
+export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes(db)) => {
   const account = ({ id, username, locale }: { id: number; username: string; locale: string }) => {
     const targets = db
       .select({
@@ -61,7 +61,7 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
       next()
     },
     cookieParser(),
-    express.json({ limit: '16kb' }),
+    express.json({ limit: '64kb' }),
   )
   api.get('/health', (_, res) => res.json({ ok: true }))
   api.post(

@@ -113,12 +113,14 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   await save({ ...MEAL, source: 'repeat' }).expect(201, { ...MEAL, id: 3, source: 'repeat' })
   // Recreate a populated version 3 database before reopening it.
   db.$client.exec(
-    'DROP TABLE library; ALTER TABLE meals DROP COLUMN source; PRAGMA user_version = 3',
+    `DROP TABLE ingredients; DROP TABLE ai_usage; DROP INDEX meal_request;
+     ALTER TABLE meals DROP COLUMN requestId; ALTER TABLE meals DROP COLUMN requestHash;
+     DROP TABLE library; ALTER TABLE meals DROP COLUMN source; PRAGMA user_version = 3`,
   )
   db.$client.close()
   db = openDatabase(path)
   app = createApp(db, ORIGIN)
-  assert.equal(db.$client.pragma('user_version', { simple: true }), 5)
+  assert.equal(db.$client.pragma('user_version', { simple: true }), 6)
   await list(alice).expect(
     200,
     [2, 3].map(id => ({ ...MEAL, id, source: null })),
@@ -324,4 +326,92 @@ test('keeps saved recipes private and logs independent portions only with a vali
   await alice.put(item).send(recipe).expect(200)
   await alice.delete(item).send({}).expect(204)
   await alice.get('/api/meals').query({ date: log.date }).expect(200, [saved.body, serving.body])
+})
+
+test('saves and logs a serving atomically and replays a lost response only for its owner', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  const app = createApp(db, ORIGIN)
+  const login = async (username: string) => {
+    await setPassword(db, 'create', username, PASSWORD)
+    const agent = request.agent(app).set('Origin', ORIGIN)
+    await agent.post('/api/auth/login').send({ username, password: PASSWORD }).expect(200)
+    return agent
+  }
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const library = '/api/library'
+  const saveLog = library + '/save-log'
+  const date = '2025-03-01'
+  const requestId = crypto.randomUUID()
+  const ingredient = {
+    name: 'Cream',
+    weight: 1.5,
+    unit: 'dl',
+    basisUnit: 'ml',
+    conversion: 100,
+    isPer100: true,
+    quantityText: '1 1/2',
+    calories: 160,
+    protein: 2,
+    carbs: 4,
+    fat: 15,
+  }
+  const input = {
+    kind: 'recipe',
+    name: 'Soup',
+    servings: 2,
+    originalUrl: 'https://example.org/soup',
+    ingredients: [ingredient],
+  }
+  const data = { date, time: '20:15', input, requestId }
+  await alice
+    .post(saveLog)
+    .send({ ...data, input: { ...input, servings: undefined } })
+    .expect(400)
+  // Exceed the diary limit after inserting the recipe and its private label.
+  await alice
+    .post(saveLog)
+    .send({
+      ...data,
+      input: { ...input, ingredients: [{ ...ingredient, weight: 99999, quantityText: undefined }] },
+    })
+    .expect(400)
+  await alice.get(library).expect(200, [])
+  await alice.get('/api/ingredients?q=cream').expect(200, [])
+  const saved = await alice.post(saveLog).send(data).expect(201)
+  assert.equal(saved.body.calories, 120)
+  assert.equal(saved.body.time, data.time)
+  await alice.post(saveLog).send(data).expect(201, saved.body)
+  await alice
+    .post(saveLog)
+    .send({ ...data, time: '20:16' })
+    .expect(409)
+  await alice.get('/api/meals').query({ date }).expect(200, [saved.body])
+  const list = await alice.get(library).expect(200)
+  assert.equal(list.body.length, 1)
+  assert.deepEqual(list.body[0].input, input)
+  assert.equal(list.body[0].uses, 1)
+  assert.deepEqual(list.body[0].last, { unit: 'servings', amount: 1 })
+  await bob.get(library).expect(200, [])
+  await bob
+    .post(saveLog)
+    .send({ ...data, id: 1 })
+    .expect(404)
+  await bob.get('/api/meals/recent').expect(200, [])
+  const update = {
+    ...data,
+    id: 1,
+    requestId: crypto.randomUUID(),
+    input: { ...input, servings: 4 },
+  }
+  const second = await alice.post(saveLog).send(update).expect(201)
+  assert.equal(second.body.calories, 60)
+  await alice.post(saveLog).send(update).expect(201, second.body)
+  const half = await alice
+    .post(library + '/1/log')
+    .send({ date, time: '21:00', revision: 2, unit: 'servings', amount: 0.5 })
+    .expect(201)
+  assert.equal(half.body.calories, 30)
+  await alice.get('/api/meals').query({ date }).expect(200, [saved.body, second.body, half.body])
 })

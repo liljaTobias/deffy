@@ -2,35 +2,26 @@ import { Router } from 'express'
 import { z } from 'zod'
 
 import { DESCRIPTION, ESTIMATE } from '../shared/model'
+import { gemini, aiError } from './gemini'
+import { readRecipePage } from './recipePage'
+import { recipeRoutes } from './recipes'
 
-const ESTIMATE_FORMAT = z.toJSONSchema(
-  z.object({
-    name: z.string(),
-    items: z.array(
-      z.object({
-        name: z.string(),
-        amount: z.number(),
-        unit: z.enum(['g', 'ml']),
-        uncertain: z.boolean(),
-        calories: z.int(),
-        protein: z.number(),
-        carbs: z.number(),
-        fat: z.number(),
-      }),
-    ),
-  }),
-  { target: 'openapi-3.0' },
-)
+import type { Store } from './db'
 
-const GEMINI_RESPONSE = z.object({
-  candidates: z
-    .array(
-      z.object({
-        finishReason: z.literal('STOP'),
-        content: z.object({ parts: z.array(z.object({ text: z.string() })).min(1) }),
-      }),
-    )
-    .min(1),
+const ESTIMATE_FORMAT = z.object({
+  name: z.string(),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      amount: z.number(),
+      unit: z.enum(['g', 'ml']),
+      uncertain: z.boolean(),
+      calories: z.int(),
+      protein: z.number(),
+      carbs: z.number(),
+      fat: z.number(),
+    }),
+  ),
 })
 
 const instructions = (
@@ -42,40 +33,27 @@ const instructions = (
       and protein, carbs and fat in grams. Use at most 20 items. Round amounts and macros to at most two decimals.
       Do not invent food if none is described. In that case return an empty items array.`
 
-export const aiRoutes = (key = process.env.GEMINI_API_KEY?.trim()) => {
+export const aiRoutes = (
+  db: Store,
+  key = process.env.GEMINI_API_KEY?.trim(),
+  readPage = readRecipePage,
+) => {
   const router = Router()
-  const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite'
+  const generate = gemini(db, key)
   router.post('/meals/estimate', async (req, res) => {
     const input = DESCRIPTION.parse(req.body?.description)
-    if (!key) return res.status(503).json({ code: 'unavailable' })
     try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          signal: AbortSignal.timeout(30000),
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: instructions(res.locals.user.locale) }] },
-            contents: [{ parts: [{ text: input }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseJsonSchema: ESTIMATE_FORMAT,
-            },
-          }),
-        },
+      res.json(
+        ESTIMATE.parse(
+          await generate('meal', instructions(res.locals.user.locale), input, ESTIMATE_FORMAT),
+        ),
       )
-      if (response.status === 429) return res.status(429).json({ code: 'limited' })
-      if (!response.ok) return res.status(503).json({ code: 'unavailable' })
-      const { candidates } = GEMINI_RESPONSE.parse(await response.json())
-      const text = candidates[0].content.parts.map(part => part.text).join('')
-      res.json(ESTIMATE.parse(JSON.parse(text)))
     } catch (error) {
-      if (error instanceof Error && error.name === 'TimeoutError') {
-        return res.status(504).json({ code: 'timeout' })
-      }
-      res.status(502).json({ code: 'estimateFailed' })
+      const code = aiError(error)
+      const status: Record<string, number> = { timeout: 504, limited: 429, unavailable: 503 }
+      res.status(status[code] ?? 502).json({ code })
     }
   })
+  router.use(recipeRoutes(db, generate, readPage))
   return router
 }

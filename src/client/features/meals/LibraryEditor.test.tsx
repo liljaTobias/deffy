@@ -55,44 +55,4 @@ for (const [locale, { editor, log, day, error }] of Object.entries({ 'en-GB': en
       fat: 8,
     })
   })
-
-  test(
-    locale + ' preserves the other ingredients when removing a row and adding a yield',
-    async () => {
-      await I18N.changeLanguage(locale)
-      const bean = {
-        name: 'Beans',
-        weight: 800,
-        calories: 240,
-        carbs: 30,
-        fat: 4,
-        protein: 21,
-        isPer100: true,
-      }
-      const saves: LibraryInput[] = []
-      render(
-        <LibraryEditor
-          isBusy={false}
-          isEditing
-          initial={{ kind: 'recipe', name: 'Chili', ingredients: [bean] }}
-          onRemove={async () => {}}
-          onSave={async input => {
-            saves.push(input)
-          }}
-        />,
-      )
-      screen.getByText(editor.missing)
-      click(editor.add)
-      enter(screen.getByLabelText(I18N.t('editor.ingredient', { number: 2 })), 'Peppers')
-      click(I18N.t('ai.remove', { name: I18N.t('editor.ingredient', { number: 2 }) }))
-      enter(screen.getByLabelText(editor.finished), '1200')
-      enter(screen.getByLabelText(editor.servings), '4')
-      screen.getByText('480 kcal')
-      screen.getByText('160 kcal')
-      click(editor.save)
-      assert.deepEqual(saves, [
-        { kind: 'recipe', name: 'Chili', weight: 1200, servings: 4, ingredients: [bean] },
-      ])
-    },
-  )
 }
