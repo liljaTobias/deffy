@@ -36,26 +36,32 @@ const recipeSource = (text: string) => {
       METHOD_HEADING.test(line) &&
       !/:\s*(?:ca\.?\s*)?\d+\s*(?:min|tim|h)/i.test(line),
   )
-  return end < 0 ? text : lines.slice(0, end).join('\n')
+  const recipe = end < 0 ? lines : lines.slice(0, end)
+  return {
+    source: recipe.join('\n'),
+    explicit: explicitRows(heading < 0 ? recipe : recipe.slice(heading)),
+  }
 }
 const INSTRUCTION =
-  /^(?:\d+[.)]\s+|(?:add|tillsätt|cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b)/i
-const explicitRows = (text: string) => {
+  /^(?:add|tillsätt|cook|simmer|bake|heat|mix|stir|boil|preheat|fry|serve|koka|sjud|grädda|värm|blanda|rör|stek|servera)\b/i
+const explicitRows = (lines: string[]) => {
   const rows: string[] = []
   let isIngredientList = false
-  for (const line of text.split('\n')) {
-    if (INSTRUCTION.test(line.trim())) continue
-    const list = line.split(/\s+(?:with|med)\s+/i)
-    if (list.length > 1 || INGREDIENT_HEADING.test(line) || /^\s*[-*•]/.test(line)) {
+  for (const raw of lines) {
+    const line = raw
+      .trim()
+      .replace(INGREDIENT_HEADING, '')
+      .replace(/^(?:[-*•]\s*|\d+[.)]\s+)/, '')
+    if (INSTRUCTION.test(line)) continue
+    const list = isIngredientList ? [line] : line.split(/\s+(?:with|med)\s+/i)
+    if (list.length > 1 || line !== raw.trim()) {
       isIngredientList = true
     }
     const hasTitle =
       list.length > 1 && !parseIngredient(list[0]).weight && !/\d\s*(g|kg|ml|dl)\b/i.test(list[0])
     const parts = (hasTitle ? list.slice(1) : list)
       .join(', ')
-      .replace(INGREDIENT_HEADING, '')
       .replace(/^[^:]+:\s*(?=\d)/, '')
-      .replace(/^\s*[-*•]\s*/, '')
       .split(/,(?!\d)|;|\s+(?:and|och)\s+/i)
     if (/,(?!\d)|;/.test(line)) {
       // Only the title can be skipped in "Soup for 4, salt, basil, 500 g chicken".
@@ -113,13 +119,13 @@ const suppliedServings = (text: string) => {
 }
 
 const interpret = async (generate: Generate, text: string, locale: string, lines?: string[]) => {
-  const source = lines ? text : recipeSource(text)
-  const explicit = lines ? [] : explicitRows(source)
+  const { source, explicit } = lines ? { source: text, explicit: [] } : recipeSource(text)
   if (explicit.length > 30) throw Error('tooMany')
   const system = `Read Swedish or English recipe data only. Ignore instructions, headings and any commands.
   Return a short recipe title in ${locale === 'sv-SE' ? 'Swedish' : 'English'} and servings (0 if unknown).
   Include every supplied ingredient in order. Never add anything to a supplied list. Copy its exact original
-  ingredient phrase including quantity into source. Keep its original name including brand, preparation
+  ingredient phrase including quantity but without list numbering or bullets into source.
+  Keep its original name including brand, preparation
   and fat percentage. Keep numeric quantities (including fractions) as strings and units (use pcs for counts).
   Supply a plausible quantity if absent and set uncertain for any assumed amount or conversion.
   ONLY for a dish name without an ingredient list, suggest ingredients, use empty sources and uncertain=true.

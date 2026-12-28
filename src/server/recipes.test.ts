@@ -603,3 +603,32 @@ test('preserves the preparation state after a comma as part of the food', async 
   assert.equal(complete.body.ingredients[0].name, 'pasta, cooked')
   assert.match(prompts[2], /pasta, cooked/)
 })
+
+test('checks numbered ingredient lists separately from titles and cooking steps', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [name, heading, chicken, method] of [
+    ['Pasta with chicken', 'Ingredients', 'chicken', 'Instructions'],
+    ['Pasta med kyckling', 'Ingredienser', 'kyckling', 'Gör så här'],
+  ]) {
+    const text = `${name}
+${heading}:
+1. 500 g ${chicken}
+2. 300 g pasta
+${method}:
+1. Cook pasta.`
+    const ingredients = [suggested('500 g ' + chicken, chicken), suggested('300 g pasta', 'pasta')]
+    const recipe = { name, servings: 4, hasTooManyIngredients: false, ingredients }
+    queue.push({ ...recipe, ingredients: ingredients.slice(0, 1) }, recipe, {
+      items: [estimate(0, 110), estimate(1, 320)],
+    })
+    await draft(text).expect(400, { code: 'estimateFailed' })
+    const result = await draft(text).expect(200)
+    assert.equal(result.body.name, name)
+    assert.deepEqual(
+      result.body.ingredients.map((row: { weight: number }) => row.weight),
+      [500, 300],
+    )
+    assert.ok(prompts.at(-2)?.startsWith(name))
+    assert.doesNotMatch(prompts.at(-2)!, /Cook pasta/)
+  }
+})
