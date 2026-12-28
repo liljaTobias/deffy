@@ -47,12 +47,16 @@ const INSTRUCTION =
 const explicitRows = (lines: string[]) => {
   const rows: string[] = []
   let isIngredientList = false
-  for (const raw of lines) {
+  for (const [lineIndex, raw] of lines.entries()) {
     const line = raw
       .trim()
       .replace(INGREDIENT_HEADING, '')
       .replace(/^(?:[-*•]\s*|\d+[.)]\s+)/, '')
     if (INSTRUCTION.test(line)) continue
+    // In a headingless list only the first line can be the dish title.
+    if (lineIndex > 0) {
+      isIngredientList = true
+    }
     const list = isIngredientList ? [line] : line.split(/\s+(?:with|med)\s+/i)
     if (list.length > 1 || line !== raw.trim()) {
       isIngredientList = true
@@ -79,11 +83,9 @@ const explicitRows = (lines: string[]) => {
       if (
         !phrase ||
         INSTRUCTION.test(phrase) ||
-        /^(?:serves?|servings|portioner|för)\s*:?\s*\d/i.test(phrase) ||
+        suppliedServings(phrase) ||
         phrase.endsWith(':') ||
-        /^\d+(?:[.,]\d+)?\s*(servings?|portioner|personer|people|mins?|minutes?|minuter|hours?|timmar)\b/i.test(
-          phrase,
-        )
+        /^\d+(?:[.,]\d+)?\s*(mins?|minutes?|minuter|hours?|timmar)\b/i.test(phrase)
       ) {
         continue
       }
@@ -109,7 +111,17 @@ const explicitRows = (lines: string[]) => {
   return rows
 }
 
-const suppliedServings = (text: string) => {
+const SERVING_COUNTS = new Map<string, string>()
+for (const words of [
+  'one two three four five six seven eight nine ten eleven twelve',
+  'en två tre fyra fem sex sju åtta nio tio elva tolv',
+]) {
+  for (const [index, word] of words.split(' ').entries()) {
+    SERVING_COUNTS.set(word, String(index + 1))
+  }
+}
+const suppliedServings = (input: string) => {
+  const text = input.replace(/\p{L}+/gu, word => SERVING_COUNTS.get(word.toLowerCase()) ?? word)
   const count =
     text.match(/\b(\d+(?:[.,]\d+)?)\s*(?:servings?|portioner|personer|people)\b/i) ??
     text.match(

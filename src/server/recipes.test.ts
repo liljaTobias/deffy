@@ -632,3 +632,26 @@ ${method}:
     assert.doesNotMatch(prompts.at(-2)!, /Cook pasta/)
   }
 })
+
+test('keeps written serving counts and unmeasured foods below the title', async t => {
+  const { draft, queue } = await fixture(t)
+  const ingredients = [
+    suggested('salt', 'salt'),
+    suggested('basil', 'basil'),
+    suggested('500 g chicken', 'chicken'),
+  ]
+  const soup = { name: 'Soup', servings: 8, hasTooManyIngredients: false, ingredients }
+  queue.push(
+    { ...soup, ingredients: ingredients.slice(2) },
+    soup,
+    { items: [estimate(0, 0), estimate(1, 12), estimate(2, 110)] },
+    soup,
+  )
+  const list = '\nsalt\nbasil\n500 g chicken'
+  await draft('Soup for 4' + list).expect(400, { code: 'estimateFailed' })
+  const complete = await draft('Soup for four' + list).expect(200)
+  assert.equal(complete.body.servings, 4)
+  assert.equal(complete.body.ingredients.length, 3)
+  const swedish = await draft('Soppa för fyra' + list).expect(200)
+  assert.equal(swedish.body.servings, 4)
+})
