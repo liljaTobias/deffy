@@ -88,10 +88,12 @@ const explicitRows = (text: string) => {
         // Distinguish preparation notes from a final unmeasured ingredient.
         if (
           index > 0 &&
+          rows.length &&
           /^(?:finely |roughly |thinly )?(?:cooked|uncooked|raw|dry|diced|chopped|sliced|minced|peeled|grated|crushed|drained|divided|cubed|cut|o?kokta?|torr[ta]?|riven|rivet|tärnad\w*|(?:fin|grov)?hacka\w*|skivad\w*|skalad\w*)$/i.test(
             phrase,
           )
         ) {
+          rows[rows.length - 1] += ',' + part.trimEnd().replace(/[.!]$/, '')
           continue
         }
         rows.push(phrase)
@@ -135,10 +137,7 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   let cursor = 0
   const ingredients = result.ingredients.map((item, index) => {
     if (lines && item.source !== lines[index]) throw Error('importFailed')
-    const phrase = explicit[index]
-    if (phrase && item.source !== phrase && !item.source.startsWith(phrase + ',')) {
-      throw Error('estimateFailed')
-    }
+    if (explicit.length && item.source !== explicit[index]) throw Error('estimateFailed')
     const start = source.indexOf(item.source, cursor)
     if (hasList && (!item.source || start < 0)) throw Error()
     cursor = start + item.source.length

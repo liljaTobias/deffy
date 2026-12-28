@@ -585,16 +585,21 @@ test('checks unmeasured ingredients before the first quantity and ignores inline
 
 test('preserves the preparation state after a comma as part of the food', async t => {
   const { draft, queue, prompts } = await fixture(t)
+  const text = 'Pasta\nIngredients:\n500 g pasta, cooked\n2 dl cream'
+  const pasta = { name: 'Pasta', servings: 2, hasTooManyIngredients: false }
   queue.push(
     {
-      name: 'Pasta',
-      servings: 2,
-      hasTooManyIngredients: false,
+      ...pasta,
+      ingredients: [suggested('500 g pasta', 'pasta'), suggested('2 dl cream', 'cream')],
+    },
+    {
+      ...pasta,
       ingredients: [suggested('500 g pasta, cooked', 'pasta'), suggested('2 dl cream', 'cream')],
     },
     { items: [estimate(0, 150), estimate(1, 120, 'ml')] },
   )
-  const complete = await draft('Pasta\nIngredients:\n500 g pasta, cooked\n2 dl cream').expect(200)
+  await draft(text).expect(400, { code: 'estimateFailed' })
+  const complete = await draft(text).expect(200)
   assert.equal(complete.body.ingredients[0].name, 'pasta, cooked')
-  assert.match(prompts[1], /pasta, cooked/)
+  assert.match(prompts[2], /pasta, cooked/)
 })
