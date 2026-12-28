@@ -35,7 +35,7 @@ export const metricBasis = (unit: string) => {
   return { basisUnit, conversion }
 }
 
-const QUANTITY_TOKEN = /(?:(?:\d+\s+)?\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:[.,]\d+)?)/u
+export const QUANTITY_TOKEN = /(?:(?:\d+\s+)?\d+\/\d+|\d*\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d+(?:[.,]\d+)?)/u
 const QUANTITY_PATTERN = new RegExp('^' + QUANTITY_TOKEN.source, 'u')
 const TRAILING_AMOUNT = new RegExp(
   '^(.+?\\S|\\S)\\s+(' + QUANTITY_TOKEN.source + ')\\s*(\\p{L}+)$',
@@ -145,6 +145,7 @@ export const RECIPE = z.object({
 export type Recipe = z.infer<typeof RECIPE>
 export type RecipeDraft = Omit<Recipe, 'ingredients'> & {
   ingredients: DraftIngredient[]
+  needsReview?: boolean
   error?: 'timeout' | 'limited' | 'unavailable' | 'estimateFailed'
 }
 

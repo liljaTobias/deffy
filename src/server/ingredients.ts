@@ -234,7 +234,7 @@ export const resolveNutrition = async (
   >()
   let hits = 0
   for (const [index, row] of ingredients.entries()) {
-    if (INGREDIENT.safeParse(row).success) continue
+    if (INGREDIENT.safeParse(row).success || (row.uncertain && !row.weight)) continue
     if (!row.weight && row.unit && !metricBasis(row.unit)) {
       row.weight = 1
     }
