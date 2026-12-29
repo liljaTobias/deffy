@@ -160,13 +160,26 @@ const suppliedServings = (input: string) => {
   if (count) return AMOUNT.safeParse(parseQuantity(count[1])).data
 }
 
+const ADDITION = /\s+(?:with|med|and|och)\s+|,(?!\d)|[;+&]/i
 const descriptionFoods = (text: string) => {
-  if (INGREDIENT_HEADING.test(text) || /^[-*•]/.test(text)) return
-  const line = text.replace(
-    /\s*\n\s*(?=(?:with|med|and|och)\s)|(?<=,|\+|\b(?:with|med|and|och))\s*\n\s*/gi,
-    ' ',
-  )
-  if (line.includes('\n')) return
+  const lines = text.split('\n').map(line => line.trim())
+  if (
+    lines.some(
+      line => INGREDIENT_HEADING.test(line) || METHOD_HEADING.test(line) || /^[-*•]/.test(line),
+    )
+  ) {
+    return
+  }
+  if (
+    lines.length > 1 &&
+    (!ADDITION.test(text) ||
+      lines.some(
+        line => INSTRUCTION.test(line) || (!suppliedServings(line) && parseIngredient(line).weight),
+      ))
+  ) {
+    return
+  }
+  const line = lines.join('\n')
   const prefix = line.match(SERVING_PREFIX)
   const dish =
     prefix && (parseQuantity(prefix[1]) || SERVING_COUNTS.has(prefix[1].toLowerCase()))
@@ -174,9 +187,10 @@ const descriptionFoods = (text: string) => {
       : line
   if (!dish) throw Error('estimateFailed')
   const foods = dish
-    .split(/,(?!\d)|[;+&]|\s+(?:with|med|and|och)\s+/i)
+    .split(ADDITION)
+    .flatMap(part => part.split('\n'))
     .map(food => food.trim().replace(/[.!]$/, ''))
-    .filter(Boolean)
+    .filter(food => food && !(food.match(SERVING_PREFIX)?.[0] === food && suppliedServings(food)))
   if (!foods.length || parseIngredient(foods[0]).weight) return
   if (
     dish === line &&
@@ -189,6 +203,18 @@ const descriptionFoods = (text: string) => {
 }
 
 const words = (text: string) => normalize(text).match(/\p{L}+/gu) ?? []
+
+const AMOUNT_PREFIX = /^(?:a (?:small amount of|little|few)|some|en liten mängd|lite|några)\s+/i
+const matchesFood = (phrase: string, name: string) => {
+  if (name === phrase) return true
+  const alias = phrase.match(/^(.+?)\s*\(([^()]+)\)$/)
+  if (!alias || !name.startsWith(alias[2])) return false
+  const remainder = name.slice(alias[2].length).trim()
+  return remainder.length >= 3 && alias[1].startsWith(remainder)
+}
+
+const includesName = (phrase: string, name: string) =>
+  (' ' + phrase + ' ').includes(' ' + name + ' ')
 
 const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
   const rows = result.ingredients.map(item => {
@@ -203,50 +229,41 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
     })
   })
   if (foods.length === 1) return rows
-  const labels = result.ingredients.map(item => normalize(item.name + ' ' + item.source))
   const used = new Set<number>()
   let hasMeasure = false
   for (const food of foods.slice(1)) {
     const parsed = parseIngredient(food)
-    if (!parsed.weight) {
-      // A shared qualifier or noun alone cannot identify a multiword food.
-      const phrase = normalize(food)
-      const qualifier = phrase.match(/\(([^()]+)\)/)?.[1]
-      const match = result.ingredients.findIndex((item, index) => {
-        if (used.has(index)) return false
-        const name = normalize(item.name)
-        return (
-          normalize(item.source) === phrase ||
-          phrase.includes(name) ||
-          name.includes(phrase) ||
-          (qualifier && name.includes(qualifier))
-        )
-      })
-      if (match < 0) throw Error('estimateFailed')
-      used.add(match)
-      continue
-    }
-    // Only a unique match can override a suggestion with an explicit measurement.
-    hasMeasure = true
-    const matches = result.ingredients.flatMap((item, index) =>
-      !used.has(index) &&
-      (normalize(item.source) === normalize(food) ||
-        normalize(parsed.name).includes(normalize(item.name)))
-        ? [index]
-        : [],
-    )
-    if (matches.length !== 1) throw Error('estimateFailed')
-    used.add(matches[0])
-    rows[matches[0]] = DRAFT_INGREDIENT.parse(parsed)
-  }
-  // A dish can expand into several rows. Verify at least one separately from the additions.
-  const base = words(foods[0])
-  const baseRows = labels.filter((_, index) => !used.has(index))
-  const matchesBase = (label: string) =>
-    words(label).some(word => {
-      const stem = word.length > 3 ? word.replace(/s$/, '') : word
-      return base.some(part => part === word || (stem.length >= 3 && part.startsWith(stem)))
+    const phrase = normalize(parsed.name).replace(AMOUNT_PREFIX, '')
+    const matches = rows.flatMap((row, index) => {
+      if (used.has(index)) return []
+      const name = normalize(row.name)
+      const isEcho = normalize(result.ingredients[index].source) === normalize(food)
+      if (matchesFood(phrase, name)) return [index]
+      if (includesName(name, phrase) || ((parsed.weight || isEcho) && includesName(phrase, name))) {
+        return [index]
+      }
+      return []
     })
+    if (!matches.length || (parsed.weight && matches.length !== 1)) throw Error('estimateFailed')
+    const index = matches[0]
+    used.add(index)
+    if (parsed.weight) {
+      hasMeasure = true
+      rows[index] = DRAFT_INGREDIENT.parse(parsed)
+    } else if (!matchesFood(phrase, normalize(rows[index].name))) {
+      // Preserve qualifiers when only a shorter or longer name was recognized.
+      rows[index] = DRAFT_INGREDIENT.parse({ ...rows[index], name: parsed.name })
+    }
+  }
+  const base = normalize(foods[0])
+  const baseWords = words(base)
+  const baseRows = result.ingredients.filter((_, index) => !used.has(index))
+  const matchesBase = (item: z.infer<typeof FORMAT>['ingredients'][number]) => {
+    const name = normalize(item.name)
+    if (name === base || normalize(item.source) === base) return true
+    const stem = name.length > 3 ? name.replace(/s$/, '') : name
+    return stem.length >= 3 && baseWords.some(word => word.startsWith(stem))
+  }
   if (!baseRows.some(matchesBase) || (hasMeasure && !baseRows.every(matchesBase))) {
     throw Error('estimateFailed')
   }

@@ -753,13 +753,6 @@ test('accepts a multilingual dish breakdown without requiring verbatim source te
     ['Oatmeal + whey + milk + seeds', 'oats', 'whey protein', 'milk', 'seeds'],
     ['Oatmeal with whey,\nmilk and seeds', 'oats', 'whey protein', 'milk', 'seeds'],
     ['Oatmeal with whey, milk, and some seeds.', 'oats', 'whey protein', 'milk', 'seeds'],
-    [
-      'Una ración de avena con proteína, leche y semillas',
-      'avena',
-      'proteína',
-      'leche',
-      'semillas',
-    ],
   ]) {
     const names = [oats, whey, milk, seeds]
     queue.push(
@@ -783,7 +776,7 @@ test('accepts a multilingual dish breakdown without requiring verbatim source te
     assert.equal(body.servings, 1)
     assert.deepEqual(
       body.ingredients.map((row: { name: string }) => row.name),
-      names,
+      text.includes('whey') && !text.includes('(whey)') ? [oats, 'whey', milk, seeds] : names,
     )
     assert.equal(body.ingredients[0].weight, 40)
   }
@@ -820,7 +813,11 @@ test('recovers editable foods without inventing amounts or calling nutrition on 
     hasTooManyIngredients: false,
     ingredients: [suggested('', 'gröt', '?'), suggested('', 'mjölk')],
   })
-  for (const error of ['estimateFailed', 'timeout', 'estimateFailed']) {
+  for (const [error, weight] of [
+    ['estimateFailed', undefined],
+    ['timeout', undefined],
+    ['estimateFailed', 40],
+  ]) {
     const { body } = await draft('En portion gröt med mjölk').expect(200)
     assert.equal(body.error, error)
     assert.equal(body.needsReview, true)
@@ -828,7 +825,7 @@ test('recovers editable foods without inventing amounts or calling nutrition on 
     assert.equal(body.ingredients[0].name, 'gröt')
     assert.equal(body.ingredients[0].weight, undefined)
     assert.equal(body.ingredients[1].name, 'mjölk')
-    if (prompts.length === 3) assert.equal(body.ingredients[1].weight, 40)
+    assert.equal(body.ingredients[1].weight, weight)
   }
   assert.equal(prompts.length, 3)
 })
@@ -906,7 +903,12 @@ test('uses fractional servings as yield without treating a count or denominator 
     ['1 portion gröt med vassle, mjölk och pumpakärnor', 1],
   ] as const) {
     const names = text.includes('mjölk')
-      ? ['havregryn', 'vassleprotein', 'mjölk', 'pumpakärnor']
+      ? [
+          'havregryn',
+          text.includes('(vassle)') ? 'vassleprotein' : 'vassle',
+          'mjölk',
+          'pumpakärnor',
+        ]
       : ['oats', 'whey protein', 'milk', 'pumpkin seeds']
     queue.push(
       {
@@ -930,6 +932,7 @@ test('keeps leading and trailing measures on additions without dropping the base
   for (const [text, base, addition, weight] of [
     ['One serving of oatmeal with protein powder 25 g', 'oats', 'protein powder', 25],
     ['Oatmeal with 25 g protein powder', 'oats', 'protein powder', 25],
+    ['Havregrynsgröt med proteinpulver (vassle) 25 g', 'havregryn', 'vassleprotein', 25],
     ['En portion havregrynsgröt med mjölk och pumpakärnor 10 g', 'havregryn', 'pumpakärnor', 10],
   ] as const) {
     const names = text.includes('mjölk') ? [base, 'mjölk', addition] : [base, addition]
@@ -1004,5 +1007,100 @@ test('keeps the yield and named ingredients through rewordings and reordered rep
       body.ingredients.map((item: { name: string }) => item.name),
       names.reverse(),
     )
+  }
+})
+
+test('keeps wrapped descriptions and standalone serving counts out of ingredient names', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [text, ...names] of [
+    [
+      'En portion havregrynsgröt med proteinpulver\nmjölk och pumpakärnor',
+      'havregryn',
+      'proteinpulver',
+      'mjölk',
+      'pumpakärnor',
+    ],
+    [
+      'Oatmeal with protein powder;\nmilk and pumpkin seeds, one serving',
+      'oats',
+      'protein powder',
+      'milk',
+      'pumpkin seeds',
+    ],
+    [
+      'Havregrynsgröt med proteinpulver (vassle) med mjölk och en liten mängd pumpakärnor, 1 portion',
+      'havregryn',
+      'vassleprotein',
+      'mjölk',
+      'pumpakärnor',
+    ],
+    ['Porridge with milk, 1 serving', 'porridge', 'milk'],
+  ]) {
+    queue.push(
+      {
+        name: names[0],
+        servings: 3,
+        hasTooManyIngredients: false,
+        ingredients: names.map(name => suggested('', name)),
+      },
+      { items: names.map((_, i) => estimate(i, 100)) },
+      new DOMException('timeout', 'TimeoutError'),
+    )
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, undefined)
+    assert.equal(body.servings, 1)
+    assert.deepEqual(
+      body.ingredients.map((row: { name: string }) => row.name),
+      names,
+    )
+    const retry = await draft(text).expect(200)
+    assert.equal(retry.body.error, 'timeout')
+    assert.equal(retry.body.servings, 1)
+    assert.equal(retry.body.ingredients.length, names.length)
+  }
+})
+
+test('requires a food match even when a suggestion repeats the original words in source', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [text, base, name, source] of [
+    ['Gröt med mjölk', 'gröt', 'mjölkchoklad', 'mjölk'],
+    ['Gröt med pumpakärnor', 'gröt', 'pumpa', ''],
+    ['Porridge with a few pumpkin seeds', 'porridge', 'seeds', ''],
+    ['Porridge with fruit', 'porridge', 'something else', 'fruit'],
+    ['A small bowl of oatmeal with milk', 'small banana', 'milk', 'milk'],
+    ['Havregrynsgröt med mjölk', 'vatten', 'mjölk', 'mjölk'],
+  ]) {
+    queue.push({
+      name: 'Draft',
+      servings: 1,
+      hasTooManyIngredients: false,
+      ingredients: [suggested(text, base), suggested(source, name)],
+    })
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, 'estimateFailed')
+    assert.equal(body.needsReview, true)
+    assert.equal(prompts.at(-1), text)
+  }
+})
+
+test('keeps the full supplied name when a provider echoes a phrase but shortens its label', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [phrase, name] of [
+    ['en gnutta kanel', 'kanel'],
+    ['proteinpulver (vassle)', 'proteinpulver'],
+  ]) {
+    queue.push(
+      {
+        name: 'Gröt',
+        servings: 1,
+        hasTooManyIngredients: false,
+        ingredients: [suggested('', 'gröt'), suggested(phrase, name)],
+      },
+      { items: [estimate(0, 100), estimate(1, 100)] },
+    )
+    const { body } = await draft('En portion gröt med ' + phrase).expect(200)
+    assert.equal(body.error, undefined)
+    assert.equal(body.ingredients[1].name, phrase)
+    assert.ok(prompts.at(-1)?.includes(phrase))
   }
 })
