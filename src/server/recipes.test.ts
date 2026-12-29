@@ -882,7 +882,12 @@ test('recovers the base when only the additions were returned and rejects invent
   const { body } = await draft('Oatmeal with whey, milk and seeds').expect(200)
   assert.equal(body.needsReview, true)
   assert.deepEqual(body.ingredients[0], { name: 'Oatmeal', uncertain: true })
-  await draft('Soup with 500 g chicken and salt').expect(400, { code: 'estimateFailed' })
+  const soup = await draft('Soup with 500 g chicken and salt').expect(200)
+  assert.equal(soup.body.error, 'estimateFailed')
+  assert.deepEqual(
+    soup.body.ingredients.map((row: { name: string }) => row.name),
+    ['Soup', 'chicken', 'salt'],
+  )
 })
 
 test('uses fractional servings as yield without treating a count or denominator as food', async t => {
@@ -908,12 +913,96 @@ test('uses fractional servings as yield without treating a count or denominator 
         name: 'Gröt',
         servings: 2,
         hasTooManyIngredients: false,
-        ingredients: names.map(name => suggested('', name)),
+        ingredients: names.map((name, i) =>
+          suggested(!i && text.includes('portion gröt') ? 'gröt' : '', name),
+        ),
       },
       { items: names.map((_, i) => estimate(i, 100)) },
     )
     const { body } = await draft(text).expect(200)
     assert.equal(body.servings, servings)
     assert.equal(body.ingredients[0].weight, 40)
+  }
+})
+
+test('keeps leading and trailing measures on additions without dropping the base', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [text, base, addition, weight] of [
+    ['One serving of oatmeal with protein powder 25 g', 'oats', 'protein powder', 25],
+    ['Oatmeal with 25 g protein powder', 'oats', 'protein powder', 25],
+    ['En portion havregrynsgröt med mjölk och pumpakärnor 10 g', 'havregryn', 'pumpakärnor', 10],
+  ] as const) {
+    const names = text.includes('mjölk') ? [base, 'mjölk', addition] : [base, addition]
+    queue.push(
+      {
+        name: base,
+        servings: 1,
+        hasTooManyIngredients: false,
+        ingredients: names.map(name => suggested('', name)),
+      },
+      { items: names.map((_, i) => estimate(i, 100)) },
+    )
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.ingredients[0].name, base)
+    assert.equal(body.ingredients.at(-1).weight, weight)
+    assert.equal(body.error, undefined)
+  }
+})
+
+test('recovers unverified bases and additions without estimating unrelated ingredients', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [text, names] of [
+    ['Oatmeal with 25 g protein powder', ['protein powder']],
+    ['Oatmeal with 25 g protein powder', ['oats', 'protein powder', 'oil']],
+    ['En portion havregrynsgröt med proteinpulver', ['vatten', 'proteinpulver']],
+    ['En portion havregrynsgröt med proteinpulver', ['proteinpulver', 'proteinpulver']],
+    ['Oatmeal with a small amount of pumpkin seeds', ['oats', 'a small banana']],
+    ['Oatmeal with a small amount of pumpkin seeds', ['oats', 'sunflower seeds']],
+    ['Gröt med lite pumpakärnor', ['gröt', 'lite mjölk']],
+    ['En portion havregrynsgröt med proteinpulver', []],
+    [
+      'En portion havregrynsgröt med proteinpulver (vassle) med mjölk och en liten mängd pumpakärnor',
+      [],
+    ],
+  ] as const) {
+    queue.push({
+      name: 'Draft',
+      servings: 1,
+      hasTooManyIngredients: false,
+      ingredients: names.map(name => suggested('', name)),
+    })
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, 'estimateFailed')
+    assert.equal(body.needsReview, true)
+    assert.equal(body.ingredients[0].weight, undefined)
+    assert.equal(prompts.at(-1), text)
+  }
+  queue.push({ name: '', servings: 0, hasTooManyIngredients: false, ingredients: [] }, {})
+  await draft('Hello').expect(400)
+  const { body } = await draft('x'.repeat(121)).expect(200)
+  assert.deepEqual(body.ingredients, [{ name: '', uncertain: true }])
+})
+
+test('keeps the yield and named ingredients through rewordings and reordered replies', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [text, ...names] of [
+    ['2 portioner yoghurt med bär och lite honung.', 'yoghurt', 'bär', 'honung'],
+    ['2 servings of yoghurt with berries, and a little honey!', 'yoghurt', 'berries', 'honey'],
+    ['2 servings of yoghurt + berries + honey', 'yoghurt', 'berries', 'honey'],
+  ]) {
+    const ingredients = names
+      .map((name, i) => suggested(i ? name.toUpperCase() : '', name))
+      .reverse()
+    queue.push(
+      { name: 'Breakfast', servings: 0, hasTooManyIngredients: false, ingredients },
+      { items: names.map((_, i) => estimate(i, 100)) },
+    )
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.servings, 2)
+    assert.equal(body.error, undefined)
+    assert.deepEqual(
+      body.ingredients.map((item: { name: string }) => item.name),
+      names.reverse(),
+    )
   }
 })

@@ -11,7 +11,7 @@ import {
 } from '../shared/library'
 import { DESCRIPTION } from '../shared/model'
 import { aiError } from './gemini'
-import { resolveNutrition, suggestions } from './ingredients'
+import { normalize, resolveNutrition, suggestions } from './ingredients'
 
 import type { Store } from './db'
 import type { Generate } from './gemini'
@@ -160,7 +160,6 @@ const suppliedServings = (input: string) => {
   if (count) return AMOUNT.safeParse(parseQuantity(count[1])).data
 }
 
-const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ')
 const descriptionFoods = (text: string) => {
   if (INGREDIENT_HEADING.test(text) || /^[-*•]/.test(text)) return
   const line = text.replace(
@@ -174,21 +173,22 @@ const descriptionFoods = (text: string) => {
       ? line.slice(prefix[0].length)
       : line
   if (!dish) throw Error('estimateFailed')
-  if (parseIngredient(dish).weight) return
   const foods = dish
-    .split(/,(?!\d)|[;+]|\s+(?:with|med|and|och)\s+/i)
+    .split(/,(?!\d)|[;+&]|\s+(?:with|med|and|och)\s+/i)
     .map(food => food.trim().replace(/[.!]$/, ''))
     .filter(Boolean)
-  if (!foods.length) return
+  if (!foods.length || parseIngredient(foods[0]).weight) return
   if (
     dish === line &&
-    (parseIngredient(foods[1] ?? '').weight ||
-      (!/\s(?:with|med)\s|\+/i.test(line) && foods.some(food => parseIngredient(food).weight)))
+    !/\s(?:with|med)\s|\+/i.test(line) &&
+    foods.some(food => parseIngredient(food).weight)
   ) {
     return
   }
   return foods
 }
+
+const words = (text: string) => normalize(text).match(/\p{L}+/gu) ?? []
 
 const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
   const rows = result.ingredients.map(item => {
@@ -202,23 +202,32 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
       uncertain: true,
     })
   })
+  if (foods.length === 1) return rows
+  const labels = result.ingredients.map(item => normalize(item.name + ' ' + item.source))
   const used = new Set<number>()
-  for (const [position, food] of foods.entries()) {
+  let hasMeasure = false
+  for (const food of foods.slice(1)) {
     const parsed = parseIngredient(food)
     if (!parsed.weight) {
-      // The base can expand into suggested foods. Each addition still needs evidence.
-      if (!position) continue
-      const words = normalize(food).match(/\p{L}{3,}/gu) ?? []
+      // A shared qualifier or noun alone cannot identify a multiword food.
+      const phrase = normalize(food)
+      const qualifier = phrase.match(/\(([^()]+)\)/)?.[1]
       const match = result.ingredients.findIndex((item, index) => {
         if (used.has(index)) return false
-        const label = normalize(item.name + ' ' + item.source)
-        return label.includes(normalize(food)) || words.some(word => label.includes(word))
+        const name = normalize(item.name)
+        return (
+          normalize(item.source) === phrase ||
+          phrase.includes(name) ||
+          name.includes(phrase) ||
+          (qualifier && name.includes(qualifier))
+        )
       })
       if (match < 0) throw Error('estimateFailed')
       used.add(match)
       continue
     }
     // Only a unique match can override a suggestion with an explicit measurement.
+    hasMeasure = true
     const matches = result.ingredients.flatMap((item, index) =>
       !used.has(index) &&
       (normalize(item.source) === normalize(food) ||
@@ -230,9 +239,25 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
     used.add(matches[0])
     rows[matches[0]] = DRAFT_INGREDIENT.parse(parsed)
   }
-  if (used.size === rows.length) throw Error('estimateFailed')
+  // A dish can expand into several rows. Verify at least one separately from the additions.
+  const base = words(foods[0])
+  const baseRows = labels.filter((_, index) => !used.has(index))
+  const matchesBase = (label: string) =>
+    words(label).some(word => {
+      const stem = word.length > 3 ? word.replace(/s$/, '') : word
+      return base.some(part => part === word || (stem.length >= 3 && part.startsWith(stem)))
+    })
+  if (!baseRows.some(matchesBase) || (hasMeasure && !baseRows.every(matchesBase))) {
+    throw Error('estimateFailed')
+  }
   return rows
 }
+
+const recipeDetails = (source: string, result: z.infer<typeof FORMAT>) => ({
+  name: DESCRIPTION.parse(result.name),
+  servings:
+    suppliedServings(source) ?? (result.servings === 0 ? undefined : AMOUNT.parse(result.servings)),
+})
 
 const interpret = async (generate: Generate, text: string, locale: string, lines?: string[]) => {
   const { source, explicit } = lines ? { source: text, explicit: [] } : recipeSource(text)
@@ -241,8 +266,8 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   if (local.length > 30) throw Error('tooMany')
   const task = foods
     ? `Include the base dish or its ingredients and every addition, including qualifiers.
-       Copy a short phrase in the input language into source for every addition.
-       Use empty sources for suggested ingredients. Estimate missing amounts in g or ml.`
+       Copy the phrase from the input into source for each addition, and the original base
+       dish phrase for each ingredient inferred from it. Estimate missing amounts in g or ml.`
     : `Include every supplied ingredient in order. Never add anything to a supplied list.
        Copy its exact original ingredient phrase including quantity but without list numbering or bullets into source.
        Supply a plausible quantity if absent.`
@@ -258,13 +283,10 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   try {
     result = FORMAT.parse(await generate('interpret', system, source, FORMAT))
     if (result.hasTooManyIngredients || result.ingredients.length > 30) throw Error('tooMany')
-    if (foods && result.ingredients.length) {
+    if (foods && (result.ingredients.length || foods.length > 1)) {
       const ingredients = suggestedFoods(foods, result)
       return {
-        name: DESCRIPTION.parse(result.name),
-        servings:
-          suppliedServings(source) ??
-          (result.servings === 0 ? undefined : AMOUNT.parse(result.servings)),
+        ...recipeDetails(source, result),
         ingredients,
         ...(ingredients.some(row => !row.weight) && { error: 'estimateFailed' }),
         needsReview: true,
@@ -274,7 +296,12 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
     if (lines || !local.length || aiError(error) === 'tooMany') throw error
     const ingredients = local.map(food => {
       const row = parseIngredient(food)
-      return DRAFT_INGREDIENT.parse({ ...row, uncertain: !row.weight })
+      return (
+        DRAFT_INGREDIENT.safeParse({ ...row, uncertain: !row.weight }).data ?? {
+          name: '',
+          uncertain: true,
+        }
+      )
     })
     return {
       name: DESCRIPTION.safeParse(source.split('\n')[0]).data ?? ingredients[0].name,
@@ -322,10 +349,7 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
     })
   })
   return {
-    name: DESCRIPTION.parse(result.name),
-    servings:
-      suppliedServings(source) ??
-      (result.servings === 0 ? undefined : AMOUNT.parse(result.servings)),
+    ...recipeDetails(source, result),
     ingredients,
   }
 }

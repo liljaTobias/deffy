@@ -73,7 +73,7 @@ const GENERIC = new Set([
   'beef',
   'nötkött',
 ])
-const normalize = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ')
+export const normalize = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ')
 
 const label = (
   name: string,
