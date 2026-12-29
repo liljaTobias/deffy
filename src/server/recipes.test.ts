@@ -1104,23 +1104,54 @@ test('requires a food match even when a suggestion repeats the original words in
 
 test('keeps the full supplied name when a provider echoes a phrase but shortens its label', async t => {
   const { draft, queue, prompts } = await fixture(t)
-  for (const [phrase, name] of [
+  for (const [phrase, name, source] of [
     ['en gnutta kanel', 'kanel'],
     ['proteinpulver (vassle)', 'proteinpulver'],
+    ['proteinpulver (vassle)', 'proteinpulver', 'proteinpulver'],
+    ['Arla mjölk 3%', 'mjölk', 'mjölk'],
+    ['protein powder (whey)', 'protein powder', 'protein powder'],
+    ['Arla milk 3%', 'milk', 'milk'],
   ]) {
     queue.push(
       {
         name: 'Gröt',
         servings: 1,
         hasTooManyIngredients: false,
-        ingredients: [suggested('', 'gröt'), suggested(phrase, name)],
+        ingredients: [suggested('', 'gröt'), suggested(source ?? phrase, name)],
       },
       { items: [estimate(0, 100), estimate(1, 100)] },
     )
     const { body } = await draft('En portion gröt med ' + phrase).expect(200)
     assert.equal(body.error, undefined)
     assert.equal(body.ingredients[1].name, phrase)
-    assert.ok(prompts.at(-1)?.includes(phrase))
+    assert.ok(prompts.at(-1)?.includes(phrase.toLowerCase()))
+  }
+})
+
+test('rejects duplicate additions created by restoring the supplied label before requesting nutrition', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [base, join, phrase, name] of [
+    ['Gröt', ' med ', 'proteinpulver (vassle)', 'proteinpulver'],
+    ['Porridge', ' with ', 'protein powder (whey)', 'protein powder'],
+  ]) {
+    const text = base + join + phrase
+    queue.push({
+      name: base,
+      servings: 1,
+      hasTooManyIngredients: false,
+      ingredients: [
+        suggested(base, base),
+        suggested(phrase, name),
+        suggested(base, phrase.toUpperCase()),
+      ],
+    })
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, 'estimateFailed')
+    assert.deepEqual(
+      body.ingredients.map((row: { name: string }) => row.name),
+      [base, phrase],
+    )
+    assert.equal(prompts.at(-1), text)
   }
 })
 
@@ -1166,6 +1197,46 @@ test('keeps wrapped measured additions attached to the dish when estimates are a
       assert.equal(result.body.ingredients[0].name, base)
       assert.equal(result.body.ingredients[1].weight, 25)
       assert.equal(result.body.ingredients[1].name, addition)
+    }
+  }
+})
+
+test('keeps the base when a measured addition starts a new line after an unmeasured addition', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [text, base, powder, milk] of [
+    [
+      'En portion havregrynsgröt med proteinpulver\n200 ml mjölk',
+      'havregrynsgröt',
+      'proteinpulver',
+      'mjölk',
+    ],
+    [
+      'One serving of oatmeal with protein powder\n200 ml milk',
+      'oatmeal',
+      'protein powder',
+      'milk',
+    ],
+  ]) {
+    queue.push(
+      {
+        name: base,
+        servings: 3,
+        hasTooManyIngredients: false,
+        ingredients: [suggested(base, base), suggested(powder, powder), suggested(milk, milk)],
+      },
+      { items: [estimate(0, 100), estimate(1, 100), estimate(2, 50, 'ml')] },
+      new Response('', { status: 503 }),
+    )
+    for (const error of [undefined, 'unavailable']) {
+      const { body } = await draft(text).expect(200)
+      assert.equal(body.error, error)
+      assert.equal(body.servings, 1)
+      assert.deepEqual(
+        body.ingredients.map((row: { name: string }) => row.name),
+        [base, powder, milk],
+      )
+      assert.equal(body.ingredients[2].weight, 200)
+      assert.equal(body.ingredients[2].unit, 'ml')
     }
   }
 })
@@ -1224,15 +1295,25 @@ for (const [text, base, addition, weight, amount, unit] of [
         ingredients: [suggested('', base), suggested('', addition)],
       },
       { items: [estimate(0, 100), estimate(1, 200, unit)] },
+      new Response('', { status: 503 }),
     )
-    const { body } = await draft(text).expect(200)
-    assert.equal(body.error, undefined)
-    assert.deepEqual(
-      RECIPE.parse(body).ingredients.map(row => [row.name, row.weight, row.unit]),
-      [
-        [base, weight, 'g'],
-        [addition, amount, unit],
-      ],
-    )
+    for (const error of [undefined, 'unavailable']) {
+      const { body } = await draft(text).expect(200)
+      assert.equal(body.error, error)
+      if (!error) {
+        RECIPE.parse(body)
+      }
+      assert.deepEqual(
+        body.ingredients.map((row: { name: string; weight: number; unit: string }) => [
+          row.name,
+          row.weight,
+          row.unit,
+        ]),
+        [
+          [base, weight, 'g'],
+          [addition, amount, unit],
+        ],
+      )
+    }
   })
 }
