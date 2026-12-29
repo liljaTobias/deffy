@@ -142,27 +142,26 @@ for (const words of [
     SERVING_COUNTS.set(word, String(index + 1))
   }
 }
-const SERVING_COUNT = new RegExp(
-  String.raw`(?:^|[\s,(])(${QUANTITY_TOKEN.source})\s*(?:servings?|portion(?:er|s)?|personer|people)\b`,
-  'iu',
-)
-const SERVING_PREFIX = new RegExp(
-  String.raw`^(${QUANTITY_TOKEN.source}|\p{L}+)\s*(?:servings?|portion(?:er|s)?)\b[\s,:]*(?:of\s+)?`,
-  'iu',
-)
+const COUNT = `(${QUANTITY_TOKEN.source}|${[...SERVING_COUNTS.keys()].join('|')})`
+const PORTIONS = String.raw`${COUNT}\s*(?:servings?|portion(?:er|s)?|personer|people)\b`
+const YIELD = String.raw`(?:^|[\s,(])(?:${PORTIONS}|(?:serves|för|for|servings:?|portioner:?)\s+${COUNT}(?=\s*(?:$|[),:;.!](?!\d)|with\b|med\b)))`
+const SERVING_COUNT = new RegExp(YIELD, 'ium')
+const SERVING_PREFIX = new RegExp(String.raw`^${PORTIONS}[\s,:]*(?:of\s+)?`, 'iu')
+const SERVING_SUFFIX = new RegExp(String.raw`${YIELD}\s*\)?$`, 'iu')
 const suppliedServings = (input: string) => {
-  const text = input.replace(/\p{L}+/gu, word => SERVING_COUNTS.get(word.toLowerCase()) ?? word)
-  const count =
-    text.match(SERVING_COUNT) ??
-    text.match(
-      /(?:^|\s)(?:serves|för|for|servings:?|portioner:?)\s+(\d+(?:[.,]\d+)?)(?=\s*(?:$|[,:;.!](?!\d)|with\b|med\b))/im,
-    )
-  if (count) return AMOUNT.safeParse(parseQuantity(count[1])).data
+  const match = input.match(SERVING_COUNT)
+  if (!match) return
+  const count = match[1] ?? match[2]
+  return AMOUNT.safeParse(parseQuantity(SERVING_COUNTS.get(count.toLowerCase()) ?? count)).data
 }
 
 const ADDITION = /\s+(?:with|med|and|och)\s+|,(?!\d)|[;+&]/i
+const CONTINUATION = new RegExp(String.raw`(?:${ADDITION.source})\s*`, 'gi')
 const descriptionFoods = (text: string) => {
-  const lines = text.split('\n').map(line => line.trim())
+  const lines = text
+    .replace(CONTINUATION, join => join.replaceAll('\n', ' '))
+    .split('\n')
+    .map(line => line.trim())
   if (
     lines.some(
       line => INGREDIENT_HEADING.test(line) || METHOD_HEADING.test(line) || /^[-*•]/.test(line),
@@ -180,17 +179,13 @@ const descriptionFoods = (text: string) => {
     return
   }
   const line = lines.join('\n')
-  const prefix = line.match(SERVING_PREFIX)
-  const dish =
-    prefix && (parseQuantity(prefix[1]) || SERVING_COUNTS.has(prefix[1].toLowerCase()))
-      ? line.slice(prefix[0].length)
-      : line
+  const dish = line.replace(SERVING_PREFIX, '')
   if (!dish) throw Error('estimateFailed')
   const foods = dish
     .split(ADDITION)
     .flatMap(part => part.split('\n'))
-    .map(food => food.trim().replace(/[.!]$/, ''))
-    .filter(food => food && !(food.match(SERVING_PREFIX)?.[0] === food && suppliedServings(food)))
+    .map(food => food.trim().replace(/[.!]$/, '').replace(SERVING_SUFFIX, '').trim())
+    .filter(Boolean)
   if (!foods.length || parseIngredient(foods[0]).weight) return
   if (
     dish === line &&
@@ -237,7 +232,8 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
     const matches = rows.flatMap((row, index) => {
       if (used.has(index)) return []
       const name = normalize(row.name)
-      const isEcho = normalize(result.ingredients[index].source) === normalize(food)
+      const source = normalize(result.ingredients[index].source)
+      const isEcho = includesName(normalize(food), source) && includesName(source, name)
       if (matchesFood(phrase, name)) return [index]
       if (includesName(name, phrase) || ((parsed.weight || isEcho) && includesName(phrase, name))) {
         return [index]
@@ -260,11 +256,14 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
   const baseRows = result.ingredients.filter((_, index) => !used.has(index))
   const matchesBase = (item: z.infer<typeof FORMAT>['ingredients'][number]) => {
     const name = normalize(item.name)
-    if (name === base || normalize(item.source) === base) return true
+    if (name === base) return true
     const stem = name.length > 3 ? name.replace(/s$/, '') : name
     return stem.length >= 3 && baseWords.some(word => word.startsWith(stem))
   }
-  if (!baseRows.some(matchesBase) || (hasMeasure && !baseRows.every(matchesBase))) {
+  if (
+    !baseRows.some(matchesBase) ||
+    (hasMeasure && !baseRows.every(item => matchesBase(item) || normalize(item.source) === base))
+  ) {
     throw Error('estimateFailed')
   }
   return rows
@@ -282,7 +281,9 @@ const interpret = async (generate: Generate, text: string, locale: string, lines
   const local = foods ?? explicit
   if (local.length > 30) throw Error('tooMany')
   const task = foods
-    ? `Include the base dish or its ingredients and every addition, including qualifiers.
+    ? `Include every addition, including qualifiers. For a dish with additions, keep the full
+       original base name as one prepared food unless an ingredient shares its wording.
+       Only break down the base when one of the ingredient names identifies it.
        Copy the phrase from the input into source for each addition, and the original base
        dish phrase for each ingredient inferred from it. Estimate missing amounts in g or ml.`
     : `Include every supplied ingredient in order. Never add anything to a supplied list.

@@ -904,7 +904,7 @@ test('uses fractional servings as yield without treating a count or denominator 
   ] as const) {
     const names = text.includes('mjölk')
       ? [
-          'havregryn',
+          text.includes('portion gröt') ? 'gröt' : 'havregryn',
           text.includes('(vassle)') ? 'vassleprotein' : 'vassle',
           'mjölk',
           'pumpakärnor',
@@ -915,9 +915,7 @@ test('uses fractional servings as yield without treating a count or denominator 
         name: 'Gröt',
         servings: 2,
         hasTooManyIngredients: false,
-        ingredients: names.map((name, i) =>
-          suggested(!i && text.includes('portion gröt') ? 'gröt' : '', name),
-        ),
+        ingredients: names.map(name => suggested('', name)),
       },
       { items: names.map((_, i) => estimate(i, 100)) },
     )
@@ -1035,6 +1033,10 @@ test('keeps wrapped descriptions and standalone serving counts out of ingredient
       'pumpakärnor',
     ],
     ['Porridge with milk, 1 serving', 'porridge', 'milk'],
+    ['Porridge with milk, serves one', 'porridge', 'milk'],
+    ['Porridge with milk for one', 'porridge', 'milk'],
+    ['Gröt med mjölk för en', 'gröt', 'mjölk'],
+    ['Gröt med mjölk, portioner: 1', 'gröt', 'mjölk'],
   ]) {
     queue.push(
       {
@@ -1103,4 +1105,90 @@ test('keeps the full supplied name when a provider echoes a phrase but shortens 
     assert.equal(body.ingredients[1].name, phrase)
     assert.ok(prompts.at(-1)?.includes(phrase))
   }
+})
+
+test('requires a base ingredient even when the provider copies the base into source', async t => {
+  const { draft, queue, prompts } = await fixture(t)
+  for (const [text, base, replacement, addition] of [
+    ['Havregrynsgröt med proteinpulver', 'Havregrynsgröt', 'vatten', 'proteinpulver'],
+    ['Oatmeal with protein powder', 'Oatmeal', 'cinnamon', 'protein powder'],
+  ]) {
+    queue.push({
+      name: base,
+      servings: 1,
+      hasTooManyIngredients: false,
+      ingredients: [suggested(base, replacement), suggested(addition, addition)],
+    })
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, 'estimateFailed')
+    assert.deepEqual(body.ingredients[0], { name: base, uncertain: true })
+    assert.equal(prompts.at(-1), text)
+  }
+})
+
+test('keeps wrapped measured additions attached to the dish when estimates are available or offline', async t => {
+  const { draft, queue } = await fixture(t)
+  for (const [text, base, addition] of [
+    ['En portion havregrynsgröt med\n25 g proteinpulver', 'havregrynsgröt', 'proteinpulver'],
+    ['One serving of oatmeal with\n25 g protein powder', 'oatmeal', 'protein powder'],
+  ]) {
+    queue.push(
+      {
+        name: base,
+        servings: 3,
+        hasTooManyIngredients: false,
+        ingredients: [suggested(base, base), suggested(addition, addition)],
+      },
+      { items: [estimate(0, 100), estimate(1, 100)] },
+      new Response('', { status: 503 }),
+    )
+    for (const error of [undefined, 'unavailable']) {
+      const result = await draft(text).expect(200)
+      assert.equal(result.body.error, error)
+      assert.equal(result.body.servings, 1)
+      assert.equal(result.body.ingredients[0].name, base)
+      assert.equal(result.body.ingredients[1].weight, 25)
+      assert.equal(result.body.ingredients[1].name, addition)
+    }
+  }
+})
+
+test('uses shorter source phrases from one interpretation without losing user qualifiers', async t => {
+  const { draft, queue, usage, prompts } = await fixture(t)
+  for (const [text, base, milk, seeds] of [
+    [
+      'One serving of oatmeal with a splash of milk topped with pumpkin seeds',
+      'oats',
+      'milk',
+      'pumpkin seeds',
+    ],
+    [
+      'En portion havregrynsgröt med en skvätt mjölk toppad med pumpakärnor',
+      'havregryn',
+      'mjölk',
+      'pumpakärnor',
+    ],
+  ]) {
+    const ingredients = [
+      suggested('', base),
+      suggested(milk, milk, '25', 'ml'),
+      suggested(seeds, seeds),
+    ]
+    queue.push(
+      { name: base, servings: 3, hasTooManyIngredients: false, ingredients },
+      { items: [estimate(0, 100), estimate(1, 50, 'ml'), estimate(2, 200)] },
+    )
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, undefined)
+    assert.equal(body.servings, 1)
+    assert.equal(body.ingredients[1].weight, 25)
+    assert.equal(body.ingredients[1].unit, 'ml')
+    assert.ok(text.includes(body.ingredients[1].name))
+    assert.ok(body.ingredients[1].name.includes(milk))
+    assert.equal(prompts.at(-2), text)
+  }
+  assert.deepEqual(
+    usage().map(row => row.kind),
+    ['interpret', 'nutrition', 'interpret', 'nutrition'],
+  )
 })
