@@ -184,6 +184,9 @@ const descriptionFoods = (text: string) => {
   const foods = dish
     .split(ADDITION)
     .flatMap(part => part.split('\n'))
+    .flatMap((part, index) =>
+      index === 0 && !suppliedServings(part) ? part.split(/:\s+/) : [part],
+    )
     .map(food => food.trim().replace(/[.!]$/, '').replace(SERVING_SUFFIX, '').trim())
     .filter(Boolean)
   if (!foods.length || parseIngredient(foods[0]).weight) return
@@ -223,47 +226,61 @@ const suggestedFoods = (foods: string[], result: z.infer<typeof FORMAT>) => {
       uncertain: true,
     })
   })
+  if (new Set(rows.map(row => normalize(row.name))).size !== rows.length) {
+    throw Error('estimateFailed')
+  }
   if (foods.length === 1) return rows
+  const base = normalize(foods[0])
+  const baseWords = words(base)
+  const matchesBase = (label: string) => {
+    const name = normalize(label)
+    const stem = name.length > 3 ? name.replace(/s$/, '') : name
+    return name === base || (stem.length >= 3 && baseWords.some(word => word.startsWith(stem)))
+  }
+  const additions = foods.slice(1).map(parseIngredient)
+  const measured = additions.filter(row => row.weight)
+  const hasMeasuredBase = measured.some(row => matchesBase(row.name))
   const used = new Set<number>()
-  let hasMeasure = false
-  for (const food of foods.slice(1)) {
-    const parsed = parseIngredient(food)
-    const phrase = normalize(parsed.name).replace(AMOUNT_PREFIX, '')
+  for (const parsed of additions) {
+    // A title can mention an ingredient again before the measured list.
+    if (
+      hasMeasuredBase &&
+      !parsed.weight &&
+      measured.some(row => normalize(row.name) === normalize(parsed.name))
+    ) {
+      continue
+    }
+    const original = normalize(parsed.name)
+    const phrase = original.replace(AMOUNT_PREFIX, '')
     const matches = rows.flatMap((row, index) => {
       if (used.has(index)) return []
       const name = normalize(row.name)
       const source = normalize(result.ingredients[index].source)
-      const isEcho = includesName(normalize(food), source) && includesName(source, name)
-      if (matchesFood(phrase, name)) return [index]
+      const isEcho = includesName(original, source) && includesName(source, name)
+      if (matchesFood(phrase, name) || (isEcho && source !== original)) {
+        return [{ index, shouldKeepName: true }]
+      }
       if (includesName(name, phrase) || ((parsed.weight || isEcho) && includesName(phrase, name))) {
-        return [index]
+        return [{ index, shouldKeepName: false }]
       }
       return []
     })
     if (!matches.length || (parsed.weight && matches.length !== 1)) throw Error('estimateFailed')
-    const index = matches[0]
+    const { index, shouldKeepName } = matches[0]
     used.add(index)
     if (parsed.weight) {
-      hasMeasure = true
       rows[index] = DRAFT_INGREDIENT.parse(parsed)
-    } else if (!matchesFood(phrase, normalize(rows[index].name))) {
-      // Preserve qualifiers when only a shorter or longer name was recognized.
+    } else if (!shouldKeepName) {
       rows[index] = DRAFT_INGREDIENT.parse({ ...rows[index], name: parsed.name })
     }
   }
-  const base = normalize(foods[0])
-  const baseWords = words(base)
-  const baseRows = result.ingredients.filter((_, index) => !used.has(index))
-  const matchesBase = (item: z.infer<typeof FORMAT>['ingredients'][number]) => {
-    const name = normalize(item.name)
-    if (name === base) return true
-    const stem = name.length > 3 ? name.replace(/s$/, '') : name
-    return stem.length >= 3 && baseWords.some(word => word.startsWith(stem))
+  if (hasMeasuredBase) {
+    if (used.size !== rows.length) throw Error('estimateFailed')
+    return rows
   }
-  if (
-    !baseRows.some(matchesBase) ||
-    (hasMeasure && !baseRows.every(item => matchesBase(item) || normalize(item.source) === base))
-  ) {
+  const baseRows = result.ingredients.filter((_, index) => !used.has(index))
+  const primary = baseRows.find(item => matchesBase(item.name))
+  if (!primary || baseRows.some(item => item !== primary && normalize(item.source) !== base)) {
     throw Error('estimateFailed')
   }
   return rows

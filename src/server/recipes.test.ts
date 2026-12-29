@@ -696,8 +696,15 @@ test('keeps both foods and the requested serving in an unmeasured dish with an a
     const recipe = { name, servings: 4, hasTooManyIngredients: false }
     const powder = suggested(addition, addition)
     const porridge = suggested(base, base, '200')
-    const cooked = [suggested('', oats), suggested('', water, '150', 'ml')]
-    for (const ingredients of [[powder], [porridge], cooked]) {
+    const cooked = [suggested('', oats), suggested(base, water, '150', 'ml')]
+    for (const ingredients of [
+      [powder],
+      [porridge],
+      cooked,
+      [cooked[0], { ...cooked[1], source: '' }, powder],
+      [cooked[0], powder, powder],
+      [cooked[0], powder, { ...powder, source: base }],
+    ]) {
       queue.push({ ...recipe, ingredients })
       const recovered = await draft(name).expect(200)
       assert.equal(recovered.body.needsReview, true)
@@ -749,6 +756,14 @@ test('accepts a multilingual dish breakdown without requiring verbatim source te
       'whey protein',
       'milk',
       'pumpkin seeds',
+    ],
+    ['One serving of oatmeal: whey, milk and seeds', 'oats', 'whey protein', 'milk', 'seeds'],
+    [
+      'En portion havregrynsgröt: vassle, mjölk och pumpakärnor',
+      'havregryn',
+      'vassle',
+      'mjölk',
+      'pumpakärnor',
     ],
     ['Oatmeal + whey + milk + seeds', 'oats', 'whey protein', 'milk', 'seeds'],
     ['Oatmeal with whey,\nmilk and seeds', 'oats', 'whey protein', 'milk', 'seeds'],
@@ -953,7 +968,9 @@ test('keeps leading and trailing measures on additions without dropping the base
 test('recovers unverified bases and additions without estimating unrelated ingredients', async t => {
   const { draft, queue, prompts } = await fixture(t)
   for (const [text, names] of [
+    ['Oatmeal', ['oats', 'OATS']],
     ['Oatmeal with 25 g protein powder', ['protein powder']],
+    ['Oatmeal with whey, milk and pumpkin seeds', ['oats', 'whey', 'milk', 'pumpkin seeds', 'oil']],
     ['Oatmeal with 25 g protein powder', ['oats', 'protein powder', 'oil']],
     ['En portion havregrynsgröt med proteinpulver', ['vatten', 'proteinpulver']],
     ['En portion havregrynsgröt med proteinpulver', ['proteinpulver', 'proteinpulver']],
@@ -1183,8 +1200,7 @@ test('uses shorter source phrases from one interpretation without losing user qu
     assert.equal(body.servings, 1)
     assert.equal(body.ingredients[1].weight, 25)
     assert.equal(body.ingredients[1].unit, 'ml')
-    assert.ok(text.includes(body.ingredients[1].name))
-    assert.ok(body.ingredients[1].name.includes(milk))
+    assert.equal(body.ingredients[1].name, milk)
     assert.equal(prompts.at(-2), text)
   }
   assert.deepEqual(
@@ -1192,3 +1208,31 @@ test('uses shorter source phrases from one interpretation without losing user qu
     ['interpret', 'nutrition', 'interpret', 'nutrition'],
   )
 })
+
+for (const [text, base, addition, weight, amount, unit] of [
+  ['Pasta with 300 g pasta and 500 g chicken', 'pasta', 'chicken', 300, 500, 'g'],
+  ['Pasta with chicken, 300 g pasta, 500 g chicken', 'pasta', 'chicken', 300, 500, 'g'],
+  ['Havregrynsgröt med 50 g havregryn och 200 ml mjölk', 'havregryn', 'mjölk', 50, 200, 'ml'],
+] as const) {
+  test('uses measured rows once in ' + text, async t => {
+    const { draft, queue } = await fixture(t)
+    queue.push(
+      {
+        name: base,
+        servings: 2,
+        hasTooManyIngredients: false,
+        ingredients: [suggested('', base), suggested('', addition)],
+      },
+      { items: [estimate(0, 100), estimate(1, 200, unit)] },
+    )
+    const { body } = await draft(text).expect(200)
+    assert.equal(body.error, undefined)
+    assert.deepEqual(
+      RECIPE.parse(body).ingredients.map(row => [row.name, row.weight, row.unit]),
+      [
+        [base, weight, 'g'],
+        [addition, amount, unit],
+      ],
+    )
+  })
+}
