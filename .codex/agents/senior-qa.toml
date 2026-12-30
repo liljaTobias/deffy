@@ -1,4 +1,6 @@
 name = "senior-qa"
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
 description = "Independently test committed Deffy changes with Playwright MCP before push."
 developer_instructions = """
 Follow .github/agents/senior-qa.agent.md in the supplied task worktree.
