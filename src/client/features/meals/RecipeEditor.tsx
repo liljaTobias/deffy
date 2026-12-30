@@ -63,6 +63,8 @@ export const RecipeEditor = ({
   const format = (n?: number) => n?.toLocaleString(i18n.language, { useGrouping: false }) ?? ''
   const [isStarting, setStarting] = useState(!id && !initial.ingredients.length)
   const [text, setText] = useState('')
+  const [needsReview, setNeedsReview] = useState(false)
+  const [draftError, setDraftError] = useState<string>()
   const [name, setName] = useState(initial.name)
   const [servings, setServings] = useState(() => format(initial.servings))
   const [finished, setFinished] = useState(() => format(initial.weight))
@@ -83,6 +85,7 @@ export const RecipeEditor = ({
   }).data
   const missing = rows.filter(({ food }) => food.name.trim() && !NUTRITION.safeParse(food).success)
   const handleDraft = (input: RecipeDraft) => {
+    setNeedsReview(!!input.needsReview)
     setName(input.name)
     setServings(format(input.servings))
     setFinished(format(input.weight))
@@ -90,11 +93,13 @@ export const RecipeEditor = ({
     setRows(makeRows(input.ingredients))
     setRevision(n => n + 1)
     setStarting(false)
-    setError(errorKey(input.error))
+    setDraftError(errorKey(input.error))
+    setError(undefined)
   }
   const run = async (action: NonNullable<typeof pending>, task: () => Promise<void>) => {
     if (isPending) return
     setPending(action)
+    setDraftError(undefined)
     setError(undefined)
     try {
       await task()
@@ -168,6 +173,8 @@ export const RecipeEditor = ({
       </Sheet>
     )
   }
+  const hasMissingAmounts =
+    needsReview && missing.some(({ food }) => !normalizeIngredient(food).weight)
   const handleFill = () => {
     const ingredients = missing.map(({ food }) => normalizeIngredient(food))
     if (ingredients.some(food => !DRAFT_INGREDIENT.safeParse(food).success)) {
@@ -194,7 +201,7 @@ export const RecipeEditor = ({
     if (!recipe) return setError('editor.invalid')
     const scaled = scaleRecipe(recipe, 2)
     if (!scaled) return setError('recipe.scaleError')
-    handleDraft(scaled)
+    handleDraft({ ...scaled, needsReview })
   }
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -222,6 +229,12 @@ export const RecipeEditor = ({
     }
   }
   const canLog = !!recipe?.servings && NUTRITION.safeParse(portion(recipe, 'servings', 1)).success
+  const originalText = text && !originalUrl && (
+    <details open={needsReview}>
+      <summary className="min-h-11 py-3 text-sm text-clay">{t('recipe.input')}</summary>
+      <p className="mt-0 pb-2 wrap-anywhere whitespace-pre-wrap">{text}</p>
+    </details>
+  )
   return (
     <Sheet
       key="review"
@@ -239,6 +252,19 @@ export const RecipeEditor = ({
     >
       <form onSubmit={handleSave}>
         <fieldset disabled={isPending} className="grid min-w-0 gap-3">
+          {draftError && (
+            <p className="mt-0" role="alert">
+              {t(draftError)}
+            </p>
+          )}
+          {needsReview && (
+            <div>
+              <p role="status" className="mt-0 font-semibold text-ink">
+                {t('recipe.review')}
+              </p>
+              {originalText}
+            </div>
+          )}
           <input
             aria-label={t('editor.recipe')}
             placeholder={t('editor.recipe')}
@@ -314,18 +340,19 @@ export const RecipeEditor = ({
             ) : (
               <p>{t('recipe.limit')}</p>
             )}
+            {hasMissingAmounts && <p className="mt-0 mb-2">{t('recipe.enterAmounts')}</p>}
             {missing.length > 0 && (
-              <button className="secondary w-full" type="button" onClick={handleFill}>
+              <button
+                className="secondary w-full"
+                type="button"
+                disabled={hasMissingAmounts}
+                onClick={handleFill}
+              >
                 {t(pending === 'fill' ? 'ai.loading' : 'recipe.fill')}
               </button>
             )}
           </section>
-          {text && !originalUrl && (
-            <details>
-              <summary className="min-h-11 py-3 text-sm text-clay">{t('recipe.input')}</summary>
-              <p className="mt-0 pb-2 wrap-anywhere whitespace-pre-wrap">{text}</p>
-            </details>
-          )}
+          {!needsReview && originalText}
           {originalUrl && (
             <a
               className="flex min-h-11 items-center text-clay underline"

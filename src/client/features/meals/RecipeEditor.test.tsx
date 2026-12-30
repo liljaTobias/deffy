@@ -147,6 +147,63 @@ for (const [locale, { editor, recipe, log, ai, error }] of Object.entries({
   )
 
   test(
+    locale + ' keeps the original text visible while correcting a recovered draft',
+    async context => {
+      await I18N.changeLanguage(locale)
+      const text =
+        locale === 'sv-SE'
+          ? 'En portion havregrynsgröt med proteinpulver (vassle) med mjölk och en liten mängd pumpakärnor'
+          : 'One serving of oatmeal with protein powder (whey), milk and a few pumpkin seeds'
+      const name = locale === 'sv-SE' ? 'Pumpakärnor' : 'Pumpkin seeds'
+      const requests: unknown[] = []
+      context.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
+        if (path === '/api/library' && !request.body) return Response.json([])
+        if (path === '/api/recipes/draft') {
+          return Response.json({
+            kind: 'recipe',
+            name: 'Oatmeal',
+            servings: 1,
+            ingredients: [{ name, uncertain: true }],
+            needsReview: true,
+            error: 'timeout',
+          })
+        }
+        requests.push(JSON.parse(String(request.body)))
+        if (path === '/api/recipes/nutrition') {
+          return Response.json({ ingredients: [{ ...BASE, name, weight: 10 }] })
+        }
+        if (path === '/api/library') return Response.json({})
+        throw Error(path)
+      })
+      startRecipe()
+      enter(screen.getByLabelText(recipe.prompt), text)
+      click(recipe.create)
+      await screen.findByText(ai.timeout)
+      screen.getByText(recipe.enterAmount)
+      assert.equal(screen.getByRole('status').textContent, recipe.review)
+      assert.ok(screen.getByText(text).closest('details')?.open)
+      click(recipe.fill)
+      screen.getByText(recipe.enterAmounts)
+      assert.deepEqual(requests, [])
+      enter(screen.getByLabelText(name + ' · ' + ai.portion), '10')
+      click(recipe.fill)
+      await screen.findByText(editor.serving)
+      assert.equal(screen.queryByRole('alert'), null)
+      click(recipe.double)
+      assert.equal(screen.getByRole('status').textContent, recipe.review)
+      assert.ok(screen.getByText(text).closest('details')?.open)
+      click(recipe.save)
+      await waitFor(() => assert.equal(requests.length, 2))
+      assert.deepEqual(requests[1], {
+        kind: 'recipe',
+        name: 'Oatmeal',
+        servings: 2,
+        ingredients: [{ ...BASE, name, weight: 20 }],
+      })
+    },
+  )
+
+  test(
     locale +
       ' keeps failed imports available and fills only missing ingredients after a private match',
     async context => {

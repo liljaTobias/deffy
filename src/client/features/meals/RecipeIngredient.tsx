@@ -201,9 +201,13 @@ export const RecipeIngredient = ({
         >
           <span className="min-w-0 flex-1 wrap-anywhere">
             {food.name || label}
-            {food.uncertain && <small className="block text-danger">{t('recipe.uncertain')}</small>}
+            {food.uncertain && !!food.weight && (
+              <small className="block text-danger">{t('recipe.uncertain')}</small>
+            )}
             {!ingredient && food.name && (
-              <small className="block text-danger">{t('recipe.incomplete')}</small>
+              <small className="block text-danger">
+                {t(isInline && !food.weight ? 'recipe.enterAmount' : 'recipe.incomplete')}
+              </small>
             )}
           </span>{' '}
           {!isInline && !isOpen && !!food.weight && (
