@@ -1,5 +1,6 @@
 ---
 name: senior-qa
+model: ['gpt-6-luna', 'GPT-6 Luna (copilot)']
 description: Test the committed Deffy app through Playwright MCP and return findings to the implementer.
 tools: ['read', 'search', 'playwright/*']
 ---
