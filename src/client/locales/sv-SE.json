@@ -49,6 +49,12 @@
     "login": "Logga in",
     "logout": "Logga ut"
   },
+  "install": {
+    "title": "Installera Deffy",
+    "add": "Lägg till Deffy på enheten",
+    "iosSafariHelp": "Tryck på Dela i Safari och välj sedan ”Lägg till på hemskärmen”.",
+    "iosBrowserHelp": "Öppna sidan i Safari, tryck på Dela och välj sedan ”Lägg till på hemskärmen”."
+  },
   "error": {
     "invalidLogin": "Fel användarnamn eller lösenord.",
     "rateLimit": "För många försök. Vänta 15 minuter och försök igen.",
