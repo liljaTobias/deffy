@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { api } from '@/api'
 import { Sheet } from '@/components/Sheet'
+import { InstallApp } from '@/features/install/InstallApp'
 import { NutritionFields } from '@/features/nutrition/NutritionFields'
 import { readNutrition } from '@/features/nutrition/readNutrition'
 
@@ -89,6 +90,7 @@ export const SettingsForm = ({
           </button>
         </form>
         <Language shouldPersist />
+        <InstallApp />
         <div className="flex items-center justify-between gap-3">
           <b className="wrap-anywhere">{username}</b>
           <button className="secondary shrink-0" disabled={isBusy} onClick={handleLogout}>

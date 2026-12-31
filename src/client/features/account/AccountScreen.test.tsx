@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { InstallAppProvider } from '@/features/install/InstallAppProvider'
 import { initI18n } from '@/i18n'
 import en from '@/locales/en-GB.json'
 import sv from '@/locales/sv-SE.json'
@@ -68,7 +69,11 @@ test('starts in Swedish, restores the login language and applies the account lan
   })
 
   initI18n()
-  const login = render(<AccountScreen />)
+  const login = render(
+    <InstallAppProvider>
+      <AccountScreen />
+    </InstallAppProvider>,
+  )
   assert.equal(document.documentElement.lang, 'sv-SE')
   screen.getByLabelText(sv.auth.username)
   enter(screen.getByRole('combobox', { name: sv.settings.language }), 'en-GB')
@@ -76,10 +81,27 @@ test('starts in Swedish, restores the login language and applies the account lan
   assert.equal(document.documentElement.lang, 'en-GB')
   assert.equal(window.localStorage.getItem('locale'), 'en-GB')
   assert.deepEqual(updates, [])
+  window.dispatchEvent(
+    Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {},
+      userChoice: Promise.resolve({ outcome: 'dismissed' as const, platform: 'web' }),
+    }),
+  )
+  await screen.findByRole('button', { name: en.install.add })
   login.unmount()
 
   initI18n()
-  render(<AccountScreen />)
+  render(
+    <InstallAppProvider>
+      <AccountScreen />
+    </InstallAppProvider>,
+  )
+  window.dispatchEvent(
+    Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {},
+      userChoice: Promise.resolve({ outcome: 'dismissed' as const, platform: 'web' }),
+    }),
+  )
   enter(screen.getByLabelText(en.auth.username), 'alice')
   enter(screen.getByLabelText(en.auth.password), 'test password')
   const signIn = screen.getByRole('button', { name: en.auth.login })
@@ -90,8 +112,10 @@ test('starts in Swedish, restores the login language and applies the account lan
   screen.getByText('7,5')
   assert.equal(document.documentElement.lang, 'sv-SE')
   click(sv.settings.title)
+  await screen.findByRole('button', { name: sv.install.add })
   enter(screen.getByRole('combobox', { name: sv.settings.language }), 'en-GB')
   await screen.findByText(en.settings.goals)
+  await screen.findByRole('button', { name: en.install.add })
   assert.deepEqual(updates, [{ locale: 'en-GB' }])
   click(en.settings.close)
   screen.getByText(en.log.title)

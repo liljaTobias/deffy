@@ -49,6 +49,12 @@
     "login": "Sign in",
     "logout": "Sign out"
   },
+  "install": {
+    "title": "Install Deffy",
+    "add": "Add Deffy to your device",
+    "iosSafariHelp": "In Safari, tap Share, then choose “Add to Home Screen”.",
+    "iosBrowserHelp": "Open this page in Safari, tap Share, then choose “Add to Home Screen”."
+  },
   "error": {
     "invalidLogin": "Incorrect username or password.",
     "rateLimit": "Too many attempts. Try again in 15 minutes.",

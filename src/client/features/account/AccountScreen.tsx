@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Dashboard } from '@/features/dashboard/Dashboard'
+import { InstallApp } from '@/features/install/InstallApp'
 import { Language } from '@/features/settings/Language'
 
 import { useAccount } from './useAccount'
@@ -38,6 +39,7 @@ export const AccountScreen = () => {
         </button>
       </form>
       <Language />
+      <InstallApp />
     </main>
   )
 }
