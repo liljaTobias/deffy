@@ -4,7 +4,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+RUN npm run build \
+    && test -s dist/apple-touch-icon.png \
+    && test -s dist/icons/icon-192.png \
+    && npm prune --omit=dev
 
 FROM node:24-bookworm-slim
 WORKDIR /app
