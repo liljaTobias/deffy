@@ -14,7 +14,7 @@ npm run dev
 
 Open [the dashboard](http://localhost:5173). Vite proxies API requests to Express on port 3000. The database lives at `data/deffy.sqlite`. Run `npm test` for the API integration test and `npm run build` for type checks and a production client build. Use `npm start` after building to serve both client and API on port 3000.
 
-For admin development, run `npm run admin:create -- operator` and open [Deffy Admin](http://admin.localhost:5173) with `npm run dev` running. If the browser cannot resolve `admin.localhost`, map it to `127.0.0.1` in your hosts file. For a local production build, use `ADMIN_ORIGIN=http://admin.localhost:3000 npm start`. Use the exact hostnames in these URLs. The server rejects unknown hosts.
+For admin development, run `npm run admin:create -- operator` and open [Deffy Admin](http://admin.localhost:5173) with `npm run dev` running. If the browser cannot resolve `admin.localhost`, add entries for both `127.0.0.1 admin.localhost` and `::1 admin.localhost` in your hosts file so it follows the loopback address Vite uses. For a local production build, use `ADMIN_ORIGIN=http://admin.localhost:3000 npm start`. Use the exact hostnames in these URLs. The server rejects unknown hosts.
 
 ## Optional Gemini estimates
 

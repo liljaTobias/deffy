@@ -6,11 +6,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 import type { Connect } from 'vite'
 
-const routePage = (port: number): Connect.NextHandleFunction => {
+const routePage = (port: number) => {
   const journal = new URL(process.env.APP_ORIGIN || 'http://localhost:' + port).host
   const origin = process.env.ADMIN_ORIGIN ?? 'http://admin.localhost:' + port
   const admin = origin && new URL(origin).host
-  return (req, res, next) => {
+  const route: Connect.NextHandleFunction = (req, res, next) => {
     const host = req.headers.host?.toLowerCase()
     const path = req.url?.split('?')[0] || '/'
     const entry = host === admin ? '/admin.html' : '/index.html'
@@ -26,6 +26,7 @@ const routePage = (port: number): Connect.NextHandleFunction => {
     }
     next()
   }
+  return route
 }
 
 export default defineConfig({
@@ -80,16 +81,16 @@ export default defineConfig({
     {
       name: 'deffy-hosts',
       enforce: 'post',
-      configureServer(server) {
+      configureServer: server => {
         server.middlewares.use(routePage(server.config.server.port))
       },
-      configurePreviewServer(server) {
+      configurePreviewServer: server => {
         server.middlewares.use(routePage(server.config.preview.port))
       },
       // The PWA plugin injects journal install tags into every HTML entry.
       transformIndexHtml: {
         order: 'post',
-        handler(html, ctx) {
+        handler: (html, ctx) => {
           if (ctx.path !== '/admin.html') return html
           return html
             .replace(/<link rel="manifest"[^>]*>/, '')

@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
+import type { LoginError } from '@/loginError'
 import type { FormEvent } from 'react'
 
 type LoginFormProps = {
-  error?: 'invalidLogin' | 'rateLimit' | 'failed'
+  error?: LoginError
   isBusy: boolean
   onLogin: (event: FormEvent<HTMLFormElement>) => void
 }
