@@ -9,7 +9,7 @@ const [, , ACTION, USERNAME] = process.argv
 if (
   !USERNAME?.trim() ||
   USERNAME.trim().length > 64 ||
-  (ACTION !== 'create' && ACTION !== 'reset')
+  (ACTION !== 'create' && ACTION !== 'create-admin' && ACTION !== 'reset')
 ) {
   console.error('Supply a username (1–64 characters) after --')
   process.exit(1)
@@ -26,7 +26,7 @@ if (
 const DB = openDatabase()
 try {
   await setPassword(DB, ACTION, USERNAME, SECRET)
-  console.log(ACTION === 'create' ? 'Account created.' : 'Password updated. Sessions revoked.')
+  console.log(ACTION === 'reset' ? 'Password updated. Sessions revoked.' : 'Account created.')
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Account operation failed')
   process.exitCode = 1

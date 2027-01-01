@@ -34,6 +34,8 @@ The SQLite table `ai_usage` records provider requests by `kind` with reported `i
 
 ## Docker
 
+Before upgrading an existing deployment to database version 7, [back up the database](#database-backups). The migration keeps existing accounts as regular users. Older releases require restoring the pre-upgrade backup, which discards later changes.
+
 ```sh
 docker compose up -d --build
 docker compose exec app npm run user:create -- tobias
@@ -41,7 +43,13 @@ docker compose exec app npm run user:create -- tobias
 
 Open [Deffy](http://localhost:3000). Docker uses a separate database in the named volume mounted at `/data`. Recreating the container retains this volume. Removing the volume erases the accounts and meals.
 
-To reset a password and invalidate that account's sessions, run the following command.
+To create a separate admin account, choose an unused username. The command prompts for a password and rejects existing usernames without changing the account. Admins cannot sign in to the journal. The admin console is not available yet.
+
+```sh
+docker compose exec app npm run admin:create -- operator
+```
+
+To reset a password for either account type and invalidate that account's sessions, run the following command with its username.
 
 ```sh
 docker compose exec app npm run user:reset-password -- tobias
