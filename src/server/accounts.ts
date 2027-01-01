@@ -8,15 +8,16 @@ import type { Store } from './db'
 
 export const setPassword = async (
   db: Store,
-  action: 'create' | 'reset',
+  action: 'create' | 'create-admin' | 'reset',
   username: string,
   password: string,
 ) => {
   const valid = CREDENTIALS.parse({ username, password })
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
   db.transaction(tx => {
-    if (action === 'create') {
-      tx.insert(USERS).values({ username: valid.username, passwordHash }).run()
+    if (action !== 'reset') {
+      const accountType = action === 'create-admin' ? 'admin' : 'regular'
+      tx.insert(USERS).values({ username: valid.username, passwordHash, accountType }).run()
     } else {
       const updated = tx
         .update(USERS)

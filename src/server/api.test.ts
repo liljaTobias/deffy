@@ -1,3 +1,4 @@
+import express from 'express'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -6,7 +7,7 @@ import test from 'node:test'
 import request from 'supertest'
 
 import { setPassword } from './accounts'
-import { createApp } from './api'
+import { authenticatedApi, createApp } from './api'
 import { openDatabase } from './db'
 
 const ORIGIN = 'http://localhost:3000'
@@ -115,12 +116,13 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   db.$client.exec(
     `DROP TABLE ingredients; DROP TABLE ai_usage; DROP INDEX meal_request;
      ALTER TABLE meals DROP COLUMN requestId; ALTER TABLE meals DROP COLUMN requestHash;
-     DROP TABLE library; ALTER TABLE meals DROP COLUMN source; PRAGMA user_version = 3`,
+     DROP TABLE library; ALTER TABLE meals DROP COLUMN source;
+     ALTER TABLE users DROP COLUMN accountType; PRAGMA user_version = 3`,
   )
   db.$client.close()
   db = openDatabase(path)
   app = createApp(db, ORIGIN)
-  assert.equal(db.$client.pragma('user_version', { simple: true }), 6)
+  assert.equal(db.$client.pragma('user_version', { simple: true }), 7)
   await list(alice).expect(
     200,
     [2, 3].map(id => ({ ...MEAL, id, source: null })),
@@ -136,6 +138,65 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
     .send({})
     .expect(204)
   await list(bob).expect(401)
+})
+
+test('isolates regular and admin credentials, requests and session revocation', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  await setPassword(db, 'create', 'alice', PASSWORD)
+  await assert.rejects(setPassword(db, 'create-admin', 'alice', PASSWORD + '!'), /UNIQUE/)
+  await setPassword(db, 'create-admin', 'operator', PASSWORD)
+  const regular = createApp(db, ORIGIN)
+  const admin = express().use('/api', authenticatedApi(db, ORIGIN, 'admin'))
+  const login = (app: typeof regular, username: string) =>
+    request(app)
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ username, password: PASSWORD })
+  const me = (app: typeof regular, cookie: string) =>
+    request(app).get('/api/auth/me').set('Cookie', cookie)
+  const logout = (app: typeof regular, cookie: string) =>
+    request(app).post('/api/auth/logout').set('Origin', ORIGIN).set('Cookie', cookie).send({})
+
+  await request(admin).get('/api/auth/me').expect(401)
+  await login(regular, 'operator').expect(401)
+  await login(admin, 'alice').expect(401)
+  const alice = (await login(regular, 'alice').expect(200)).get('Set-Cookie')![0].split(';')[0]
+  const signInAdmin = async () => {
+    const response = await login(admin, 'operator').expect(200, { username: 'operator' })
+    return response.get('Set-Cookie')![0].split(';')[0]
+  }
+  const operator = await signInAdmin()
+  await me(admin, alice).expect(401)
+  await me(regular, operator).expect(401)
+  await request(regular).get('/api/meals/recent').set('Cookie', operator).expect(401)
+  await request(regular)
+    .post('/api/meals')
+    .set('Origin', ORIGIN)
+    .set('Cookie', operator)
+    .send(MEAL)
+    .expect(401)
+  await request(regular)
+    .put('/api/settings')
+    .set('Origin', ORIGIN)
+    .set('Cookie', alice)
+    .send({ accountType: 'admin', locale: 'en-GB' })
+    .expect(400)
+  await logout(regular, operator).expect(204)
+  await me(admin, operator).expect(200, { username: 'operator' })
+  await logout(admin, operator).expect(204)
+  await me(admin, operator).expect(401)
+  const expired = await signInAdmin()
+  db.$client.exec(
+    "UPDATE sessions SET expires = 0 WHERE userId IN (SELECT id FROM users WHERE accountType = 'admin')",
+  )
+  await me(admin, expired).expect(401)
+  const reset = await signInAdmin()
+  await setPassword(db, 'reset', 'operator', PASSWORD + ' new')
+  await me(admin, reset).expect(401)
+  await me(regular, alice).expect(200)
+  db.$client.exec('UPDATE sessions SET expires = 0')
+  await me(regular, alice).expect(401)
 })
 
 test('preserves the browser origin for login through the development proxy', async t => {

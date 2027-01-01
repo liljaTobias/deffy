@@ -12,6 +12,9 @@ export const USERS = sqliteTable('users', {
   id: integer().primaryKey(),
   username: text().notNull().unique(),
   passwordHash: text().notNull(),
+  accountType: text({ enum: ['regular', 'admin'] })
+    .notNull()
+    .default('regular'),
   locale: text().notNull().default('sv-SE'),
 })
 export const GOALS = sqliteTable('nutrition_goals', {
@@ -87,7 +90,7 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
   sqlite
     .transaction(() => {
       const version = Number(sqlite.pragma('user_version', { simple: true }))
-      if (version < 0 || version > 6) throw Error('Unsupported database version')
+      if (version < 0 || version > 7) throw Error('Unsupported database version')
       if (version === 0) {
         sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -145,6 +148,12 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
       ALTER TABLE meals ADD COLUMN requestHash TEXT;
       CREATE UNIQUE INDEX meal_request ON meals(userId, requestId) WHERE requestId IS NOT NULL;
       PRAGMA user_version = 6;
+    `)
+      }
+      if (version < 7) {
+        sqlite.exec(`
+      ALTER TABLE users ADD COLUMN accountType TEXT NOT NULL DEFAULT 'regular' CHECK (accountType IN ('regular', 'admin'));
+      PRAGMA user_version = 7;
     `)
       }
     })

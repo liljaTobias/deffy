@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "start": "tsx src/server/index.ts",
     "test": "tsx --test \"src/**/*.test.{ts,tsx}\"",
+    "admin:create": "tsx src/server/user.ts create-admin",
     "user:create": "tsx src/server/user.ts create",
     "user:reset-password": "tsx src/server/user.ts reset",
     "format": "oxfmt --write src vite.config.ts",

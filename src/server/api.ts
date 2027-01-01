@@ -18,8 +18,13 @@ import type { ErrorRequestHandler } from 'express'
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
-export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes(db)) => {
+export const authenticatedApi = (
+  db: Store,
+  publicOrigin: string | undefined,
+  accountType: 'regular' | 'admin',
+) => {
   const account = ({ id, username, locale }: { id: number; username: string; locale: string }) => {
+    if (accountType === 'admin') return { username }
     const targets = db
       .select({
         calories: GOALS.calories,
@@ -37,7 +42,6 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     }
   }
 
-  const app = express()
   const origin = publicOrigin && new URL(publicOrigin).origin
   const cookie = {
     httpOnly: true,
@@ -46,8 +50,6 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     path: '/api',
   }
   const api = express.Router()
-  app.disable('x-powered-by')
-  app.use('/api', api)
   api.use(
     (req, res, next) => {
       res.set('Cache-Control', 'no-store')
@@ -63,7 +65,9 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     cookieParser(),
     express.json({ limit: '64kb' }),
   )
-  api.get('/health', (_, res) => res.json({ ok: true }))
+  if (accountType === 'regular') {
+    api.get('/health', (_, res) => res.json({ ok: true }))
+  }
   api.post(
     '/auth/login',
     rateLimit({
@@ -76,13 +80,17 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
       const input = CREDENTIALS.safeParse(req.body)
       const user =
         input.success && (await verifyCredentials(db, input.data.username, input.data.password))
-      if (!user) return res.status(401).json({ code: 'invalidLogin' })
+      if (!user || user.accountType !== accountType) {
+        return res.status(401).json({ code: 'invalidLogin' })
+      }
       const token = randomBytes(32).toString('hex')
       const wasCreated = db.transaction(
         tx => {
           // A CLI reset may have happened while Argon2 was verifying the password.
           const current = tx.select().from(USERS).where(eq(USERS.id, user.id)).get()
-          if (current?.passwordHash !== user.passwordHash) return false
+          if (current?.passwordHash !== user.passwordHash || current.accountType !== accountType) {
+            return false
+          }
           tx.delete(SESSIONS).where(lte(SESSIONS.expires, Date.now())).run()
           tx.insert(SESSIONS)
             .values({
@@ -103,7 +111,15 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
 
   api.post('/auth/logout', (req, res) => {
     db.delete(SESSIONS)
-      .where(eq(SESSIONS.tokenHash, digest(req.cookies.session || '')))
+      .where(
+        and(
+          eq(SESSIONS.tokenHash, digest(req.cookies.session || '')),
+          inArray(
+            SESSIONS.userId,
+            db.select({ id: USERS.id }).from(USERS).where(eq(USERS.accountType, accountType)),
+          ),
+        ),
+      )
       .run()
     res.clearCookie('session', cookie).sendStatus(204)
   })
@@ -116,6 +132,7 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
         and(
           eq(SESSIONS.tokenHash, digest(req.cookies.session || '')),
           gt(SESSIONS.expires, Date.now()),
+          eq(USERS.accountType, accountType),
         ),
       )
       .get()
@@ -123,9 +140,18 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     res.locals.user = user
     next()
   })
-  api.get(['/auth/me', '/settings'], (_, res) => {
-    res.json(account(res.locals.user))
-  })
+  api.get('/auth/me', (_, res) => res.json(account(res.locals.user)))
+  if (accountType === 'regular') {
+    api.get('/settings', (_, res) => res.json(account(res.locals.user)))
+  }
+  return api
+}
+
+export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes(db)) => {
+  const app = express()
+  app.disable('x-powered-by')
+  const api = authenticatedApi(db, publicOrigin, 'regular')
+  app.use('/api', api)
   api.put('/settings', (req, res) => {
     const data = SETTINGS.parse(req.body)
     const userId = res.locals.user.id
