@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { getI18n } from 'react-i18next'
 
 import { api } from '@/api'
+import { loginError } from '@/loginError'
 
 import type { Account } from '../../../shared/model'
+import type { LoginError } from '@/loginError'
 import type { FormEvent } from 'react'
 
 export const useAccount = () => {
   const i18n = getI18n()
   const [account, setAccount] = useState<Account>()
   const [isBusy, setBusy] = useState(true)
-  const [error, setError] = useState<'invalidLogin' | 'rateLimit' | 'failed'>()
+  const [error, setError] = useState<LoginError>()
   const handleSignOut = () => setAccount(undefined)
 
   useEffect(() => {
@@ -41,12 +43,7 @@ export const useAccount = () => {
       await i18n.changeLanguage(user.locale)
       setAccount(user)
     } catch (error) {
-      setError(
-        error instanceof Error &&
-          (error.message === 'invalidLogin' || error.message === 'rateLimit')
-          ? error.message
-          : 'failed',
-      )
+      setError(loginError(error))
     } finally {
       setBusy(false)
     }

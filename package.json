@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"tsx watch src/server/index.ts\" \"vite\"",
+    "dev": "concurrently -k \"tsx watch src/server/index.ts --dev\" \"vite\"",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "tsx src/server/index.ts",

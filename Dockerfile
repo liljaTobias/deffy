@@ -5,6 +5,10 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build \
+    && test -s dist/admin.html \
+    && grep -q manifest.webmanifest dist/index.html \
+    && grep -q registerSW.js dist/index.html \
+    && ! grep -Eq "manifest.webmanifest|registerSW.js" dist/admin.html \
     && test -s dist/apple-touch-icon.png \
     && test -s dist/icons/icon-192.png \
     && npm prune --omit=dev

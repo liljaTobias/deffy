@@ -43,6 +43,10 @@
     "hint": "Lämna tomt för att bara visa hur mycket du har ätit.",
     "save": "Spara mål"
   },
+  "admin": {
+    "loading": "Laddar…",
+    "signedIn": "Inloggad som {{username}}"
+  },
   "auth": {
     "username": "Användarnamn",
     "password": "Lösenord",

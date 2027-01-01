@@ -43,6 +43,10 @@
     "hint": "Leave a field blank to show only what you’ve eaten.",
     "save": "Save goals"
   },
+  "admin": {
+    "loading": "Loading…",
+    "signedIn": "Signed in as {{username}}"
+  },
   "auth": {
     "username": "Username",
     "password": "Password",
