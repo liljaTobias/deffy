@@ -18,11 +18,7 @@ import type { ErrorRequestHandler } from 'express'
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
-export const authenticatedApi = (
-  db: Store,
-  publicOrigin: string | undefined,
-  accountType: 'regular' | 'admin',
-) => {
+const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' | 'admin') => {
   const account = ({ id, username, locale }: { id: number; username: string; locale: string }) => {
     if (accountType === 'admin') return { username }
     const targets = db
@@ -42,12 +38,11 @@ export const authenticatedApi = (
     }
   }
 
-  const origin = publicOrigin && new URL(publicOrigin).origin
   const cookie = {
     httpOnly: true,
-    secure: !!origin && origin.startsWith('https:'),
+    secure: publicOrigin.protocol === 'https:',
     sameSite: 'lax' as const,
-    path: '/api',
+    path: accountType === 'admin' ? '/api/admin' : '/api',
   }
   const api = express.Router()
   api.use(
@@ -55,8 +50,7 @@ export const authenticatedApi = (
       res.set('Cache-Control', 'no-store')
       if (
         req.method !== 'GET' &&
-        (req.get('Origin') !== (origin || 'http://' + req.get('Host')) ||
-          !req.is('application/json'))
+        (req.get('Origin') !== publicOrigin.origin || !req.is('application/json'))
       ) {
         return res.status(403).json({ code: 'forbidden' })
       }
@@ -147,11 +141,8 @@ export const authenticatedApi = (
   return api
 }
 
-export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai = aiRoutes(db)) => {
-  const app = express()
-  app.disable('x-powered-by')
+const journalApi = (db: Store, publicOrigin: URL, ai: ReturnType<typeof aiRoutes>) => {
   const api = authenticatedApi(db, publicOrigin, 'regular')
-  app.use('/api', api)
   api.put('/settings', (req, res) => {
     const data = SETTINGS.parse(req.body)
     const userId = res.locals.user.id
@@ -253,7 +244,58 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     if (!result.changes) return res.status(404).json({ code: 'notFound' })
     res.sendStatus(204)
   })
-  api.use((_, res) => res.status(404).json({ code: 'notFound' }))
+  return api
+}
+
+const parseOrigin = (value: string) => {
+  const url = new URL(value)
+  if (!['http:', 'https:'].includes(url.protocol) || url.href !== url.origin + '/') {
+    throw Error('Expected an HTTP or HTTPS origin without a path')
+  }
+  return url
+}
+
+export const createApp = (
+  db: Store,
+  publicOrigin: string,
+  adminOrigin?: string,
+  ai = aiRoutes(db),
+) => {
+  const app = express()
+  app.disable('x-powered-by')
+  const journal = parseOrigin(publicOrigin)
+  const admin = adminOrigin ? parseOrigin(adminOrigin) : undefined
+  if (admin && admin.hostname === journal.hostname) {
+    throw Error('Admin requires a separate hostname')
+  }
+
+  const regular = express.Router()
+  const consoleRoutes = express.Router()
+  const notFound: express.RequestHandler = (_, res) => res.status(404).json({ code: 'notFound' })
+  app.use((req, res, next) => {
+    const host = req.get('Host')?.toLowerCase()
+    if (host === journal.host) return regular(req, res, next)
+    if (admin && host === admin.host) return consoleRoutes(req, res, next)
+    return notFound(req, res, next)
+  })
+
+  regular.use('/api/admin', notFound)
+  regular.use('/api', journalApi(db, journal, ai), notFound)
+  if (admin) {
+    consoleRoutes.use('/api/admin', authenticatedApi(db, admin, 'admin'))
+    consoleRoutes.use('/api', notFound)
+  }
+
+  regular.use('/icons', express.static('dist/icons'))
+  regular.get(/^\/[\w-]+\.(js|png|svg|ico|webmanifest)$/, express.static('dist'))
+  regular.get(['/index.html', /^\/[^.]*$/], (_, res) =>
+    res.sendFile('index.html', { root: 'dist' }),
+  )
+  consoleRoutes.get(['/admin.html', /^\/[^.]*$/], (_, res) =>
+    res.sendFile('admin.html', { root: 'dist' }),
+  )
+  app.use('/assets', express.static('dist/assets'))
+  app.use(notFound)
   const handleError: ErrorRequestHandler = (error: unknown, _, res, _next) => {
     const isInvalid =
       typeof error === 'object' &&
@@ -263,6 +305,5 @@ export const createApp = (db: Store, publicOrigin = process.env.APP_ORIGIN, ai =
     res.status(isInvalid ? 400 : 500).json({ code: isInvalid ? 'invalid' : 'failed' })
   }
   app.use(handleError)
-  app.use(express.static('dist'))
   return app
 }

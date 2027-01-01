@@ -1,5 +1,4 @@
-import { useTranslation } from 'react-i18next'
-
+import { LoginForm } from '@/components/LoginForm'
 import { Dashboard } from '@/features/dashboard/Dashboard'
 import { InstallApp } from '@/features/install/InstallApp'
 import { Language } from '@/features/settings/Language'
@@ -7,7 +6,6 @@ import { Language } from '@/features/settings/Language'
 import { useAccount } from './useAccount'
 
 export const AccountScreen = () => {
-  const { t } = useTranslation()
   const { account, isBusy, error, handleLogin, handleSignOut } = useAccount()
 
   if (account) {
@@ -24,20 +22,7 @@ export const AccountScreen = () => {
       <div className="brand mb-3 text-center text-[58px]">
         Deffy<span className="text-clay">.</span>
       </div>
-      <form className="grid gap-5" onSubmit={handleLogin}>
-        <label>
-          {t('auth.username')}
-          <input name="username" required autoComplete="username" maxLength={64} />
-        </label>
-        <label>
-          {t('auth.password')}
-          <input type="password" name="password" required autoComplete="current-password" />
-        </label>
-        {error && <p role="alert">{t('error.' + error)}</p>}
-        <button className="save h-12" disabled={isBusy}>
-          {t('auth.login')}
-        </button>
-      </form>
+      <LoginForm error={error} isBusy={isBusy} onLogin={handleLogin} />
       <Language />
       <InstallApp />
     </main>

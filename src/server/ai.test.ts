@@ -27,11 +27,11 @@ test('shares one server key across accounts and persists only reviewed estimates
   t.after(() => db.$client.close())
   const origin = 'http://localhost:3000'
   const key = 'server-only-key'
-  const app = createApp(db, origin, aiRoutes(db, key))
+  const app = createApp(db, origin, undefined, aiRoutes(db, key))
   const login = async (username: string) => {
     const password = 'local test fixture'
     await setPassword(db, 'create', username, password)
-    const agent = request.agent(app).set('Origin', origin)
+    const agent = request.agent(app).set('Host', 'localhost:3000').set('Origin', origin)
     await agent.post('/api/auth/login').send({ username, password }).expect(200)
     return agent
   }

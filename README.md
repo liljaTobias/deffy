@@ -14,6 +14,8 @@ npm run dev
 
 Open [the dashboard](http://localhost:5173). Vite proxies API requests to Express on port 3000. The database lives at `data/deffy.sqlite`. Run `npm test` for the API integration test and `npm run build` for type checks and a production client build. Use `npm start` after building to serve both client and API on port 3000.
 
+For admin development, run `npm run admin:create -- operator` and open [Deffy Admin](http://admin.localhost:5173) with `npm run dev` running. If the browser cannot resolve `admin.localhost`, map it to `127.0.0.1` in your hosts file. For a local production build, use `ADMIN_ORIGIN=http://admin.localhost:3000 npm start`. Use the exact hostnames in these URLs. The server rejects unknown hosts.
+
 ## Optional Gemini estimates
 
 Set `GEMINI_API_KEY` in the project's ignored `.env` file or server environment and restart the server or recreate the Docker container. All accounts share this key and its quota. Manual logging works without it. Set `GEMINI_MODEL` to override the default `gemini-3.1-flash-lite`.
@@ -43,7 +45,7 @@ docker compose exec app npm run user:create -- tobias
 
 Open [Deffy](http://localhost:3000). Docker uses a separate database in the named volume mounted at `/data`. Recreating the container retains this volume. Removing the volume erases the accounts and meals.
 
-To create a separate admin account, choose an unused username. The command prompts for a password and rejects existing usernames without changing the account. Admins cannot sign in to the journal. The admin console is not available yet.
+To create a separate admin account, choose an unused username. The command prompts for a password and rejects existing usernames without changing the account. Admins cannot sign in to the journal. To enable admin sign-in locally, set `ADMIN_ORIGIN=http://admin.localhost:3000` in `.env` and run `docker compose up -d`. Leave it empty to disable the admin host. If you change `DEFFY_PORT`, update both public origins to match.
 
 ```sh
 docker compose exec app npm run admin:create -- operator
@@ -59,7 +61,16 @@ For local development omit `docker compose exec app`.
 
 ## Serving over HTTPS
 
-The default Compose port binds to the loopback interface. For remote use, terminate HTTPS at a reverse proxy on the same host and forward traffic to the loopback port. Use `.env.example` as a reference and set `APP_ORIGIN` to the exact public origin, including the scheme and any nonstandard port. Compose reads this setting when you recreate the service. An HTTPS origin enables secure cookies. Login throttling applies to the connecting IP, so users behind one proxy share the limit.
+Point the journal and admin DNS records at the reverse proxy. Configure TLS certificates for both names and redirect HTTP to HTTPS. In the Compose `.env`, set the exact public origins including any nonstandard port. Use distinct hostnames.
+
+```dotenv
+APP_ORIGIN=https://deffy.ing
+ADMIN_ORIGIN=https://admin.deffy.ing
+```
+
+Run `docker compose up -d --build`. Keep the Compose port on loopback. Forward both sites to `http://127.0.0.1:3000` on the same machine. Reject unknown hosts at the proxy. Preserve the public `Host` including any nonstandard port and leave the browser’s `Origin` unchanged. Deffy ignores `X-Forwarded-Host`. Login throttling uses the connecting IP, so users behind one proxy share a limit per sign-in endpoint.
+
+Verify that each site shows its own sign-in page after refresh. In the browser’s network panel, check that sign-in sets a host-only cookie with `Secure`, `HttpOnly` and `SameSite=Lax`. The journal must return 404 for `/api/admin/auth/me` and the admin host must return 404 for `/api/auth/me`.
 
 ## Database backups
 

@@ -1,4 +1,3 @@
-import express from 'express'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,10 +6,12 @@ import test from 'node:test'
 import request from 'supertest'
 
 import { setPassword } from './accounts'
-import { authenticatedApi, createApp } from './api'
+import { createApp } from './api'
 import { openDatabase } from './db'
 
 const ORIGIN = 'http://localhost:3000'
+const journalRequest = (app: ReturnType<typeof createApp>) =>
+  request.agent(app).set('Host', new URL(ORIGIN).host)
 const PASSWORD = 'only for temporary fixtures'
 const EMPTY_GOALS = { calories: null, protein: null, carbs: null, fat: null }
 const GOALS = { ...EMPTY_GOALS, calories: 1900, protein: 75.5 }
@@ -35,13 +36,16 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   })
   let app = createApp(db, ORIGIN)
   const login = (username: string, secret = PASSWORD) =>
-    request(app).post('/api/auth/login').set('Origin', ORIGIN).send({ username, password: secret })
+    journalRequest(app)
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ username, password: secret })
   const list = (session: string, date = MEAL.date) =>
-    request(app).get('/api/meals').query({ date }).set('Cookie', session)
+    journalRequest(app).get('/api/meals').query({ date }).set('Cookie', session)
   await setPassword(db, 'create', 'alice', PASSWORD)
   await setPassword(db, 'create', 'bob', PASSWORD)
-  await request(app).get('/api/meals').expect(401)
-  await request(app)
+  await journalRequest(app).get('/api/meals').expect(401)
+  await journalRequest(app)
     .post('/api/auth/login')
     .set('Origin', 'https://other.invalid')
     .send({})
@@ -57,20 +61,20 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   const alice = header.split(';')[0]
   const bob = (await login('bob').expect(200)).get('Set-Cookie')![0].split(';')[0]
   const save = (data: object) =>
-    request(app).post('/api/meals').set('Cookie', alice).set('Origin', ORIGIN).send(data)
+    journalRequest(app).post('/api/meals').set('Cookie', alice).set('Origin', ORIGIN).send(data)
   await save({ ...MEAL, date: '2026-02-31' }).expect(400, { code: 'invalid' })
   await save({ ...MEAL, fat: -1 }).expect(400)
   await save({ ...MEAL, source: 'other' }).expect(400)
   await save({ ...MEAL, userId: 2 }).expect(201, { ...MEAL, id: 1 })
   const targets = (data: object) =>
-    request(app)
+    journalRequest(app)
       .put('/api/settings')
       .set('Cookie', alice)
       .set('Origin', ORIGIN)
       .send({ goals: data })
   await targets({ ...GOALS, protein: 0 }).expect(400)
   await targets(GOALS).expect(200)
-  await request(app)
+  await journalRequest(app)
     .put('/api/settings')
     .set('Cookie', alice)
     .set('Origin', ORIGIN)
@@ -82,24 +86,24 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   await list(alice).expect(200, [{ ...MEAL, id: 1 }])
   await list(alice, '2026-12-21').expect(200, [])
   await list(bob).expect(200, [])
-  await request(app)
+  await journalRequest(app)
     .get('/api/auth/me')
     .set('Cookie', alice)
     .expect(200, { username: 'alice', locale: 'en-GB', goals: GOALS })
-  await request(app)
+  await journalRequest(app)
     .get('/api/settings')
     .set('Cookie', bob)
     .expect(200, { username: 'bob', locale: 'sv-SE', goals: EMPTY_GOALS })
   await targets(EMPTY_GOALS).expect(200)
-  await request(app)
+  await journalRequest(app)
     .get('/api/settings')
     .set('Cookie', alice)
     .expect(200, { username: 'alice', locale: 'en-GB', goals: EMPTY_GOALS })
   const updated = { ...MEAL, name: 'Omelett', time: '10:25', protein: 12, calories: 220 }
   const edit = (cookie: string, data: object) =>
-    request(app).patch('/api/meals/1').set('Origin', ORIGIN).set('Cookie', cookie).send(data)
+    journalRequest(app).patch('/api/meals/1').set('Origin', ORIGIN).set('Cookie', cookie).send(data)
   const remove = (cookie: string) =>
-    request(app).delete('/api/meals/1').set('Origin', ORIGIN).set('Cookie', cookie).send({})
+    journalRequest(app).delete('/api/meals/1').set('Origin', ORIGIN).set('Cookie', cookie).send({})
   await edit(bob, updated).expect(404)
   await remove(bob).expect(404)
   await edit(alice, { ...updated, calories: -1 }).expect(400)
@@ -131,7 +135,7 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   await list(alice).expect(401)
   await login('alice').expect(401)
   await login('alice', PASSWORD + ' new').expect(200)
-  await request(app)
+  await journalRequest(app)
     .post('/api/auth/logout')
     .set('Cookie', bob)
     .set('Origin', ORIGIN)
@@ -140,45 +144,99 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
   await list(bob).expect(401)
 })
 
+test('requires a separate configured admin host and matches the public port', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  assert.throws(() => createApp(db, ORIGIN, 'http://localhost:5173'), /separate hostname/)
+  assert.throws(() => createApp(db, ORIGIN, 'https://admin.deffy.ing/path'), /origin/)
+  const app = createApp(db, ORIGIN)
+  await request(app).get('/api/health').set('Host', 'localhost:3001').expect(404)
+  await request(app).get('/api/admin/auth/me').set('Host', 'admin.localhost:3000').expect(404)
+  await journalRequest(app).get('/admin.html').expect(404)
+  await journalRequest(app).get('/api/health').expect(200)
+})
+
 test('isolates regular and admin credentials, requests and session revocation', async t => {
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
   await setPassword(db, 'create', 'alice', PASSWORD)
   await assert.rejects(setPassword(db, 'create-admin', 'alice', PASSWORD + '!'), /UNIQUE/)
   await setPassword(db, 'create-admin', 'operator', PASSWORD)
-  const regular = createApp(db, ORIGIN)
-  const admin = express().use('/api', authenticatedApi(db, ORIGIN, 'admin'))
-  const login = (app: typeof regular, username: string) =>
-    request(app)
-      .post('/api/auth/login')
-      .set('Origin', ORIGIN)
+  const regular = 'https://deffy.ing'
+  const admin = 'https://admin.deffy.ing'
+  const app = createApp(db, regular, admin)
+  const client = (origin: string) =>
+    request.agent(app).set('Host', new URL(origin).host).set('Origin', origin)
+  const auth = (origin: string) => (origin === admin ? '/api/admin/auth' : '/api/auth')
+  const login = (origin: string, username: string) =>
+    client(origin)
+      .post(auth(origin) + '/login')
       .send({ username, password: PASSWORD })
-  const me = (app: typeof regular, cookie: string) =>
-    request(app).get('/api/auth/me').set('Cookie', cookie)
-  const logout = (app: typeof regular, cookie: string) =>
-    request(app).post('/api/auth/logout').set('Origin', ORIGIN).set('Cookie', cookie).send({})
-
-  await request(admin).get('/api/auth/me').expect(401)
+  const me = (origin: string, cookie: string) =>
+    client(origin)
+      .get(auth(origin) + '/me')
+      .set('Cookie', cookie)
+  const logout = (origin: string, cookie: string) =>
+    client(origin)
+      .post(auth(origin) + '/logout')
+      .set('Cookie', cookie)
+      .send({})
+  const session = (header: string) => {
+    assert.match(header, /; Secure/)
+    assert.match(header, /; HttpOnly/)
+    assert.match(header, /; SameSite=Lax/)
+    assert.doesNotMatch(header, /Domain=/i)
+    return header.split(';')[0]
+  }
+  await client(admin).get('/index.html').expect(404)
+  await client(admin).get('/sw.js').expect(404)
+  await client(admin).get('/manifest.webmanifest').expect(404)
+  await client(admin).get('/api/admin/auth/me').expect(401)
   await login(regular, 'operator').expect(401)
   await login(admin, 'alice').expect(401)
-  const alice = (await login(regular, 'alice').expect(200)).get('Set-Cookie')![0].split(';')[0]
+  const alice = session((await login(regular, 'alice').expect(200)).get('Set-Cookie')![0])
   const signInAdmin = async () => {
     const response = await login(admin, 'operator').expect(200, { username: 'operator' })
-    return response.get('Set-Cookie')![0].split(';')[0]
+    return session(response.get('Set-Cookie')![0])
   }
   const operator = await signInAdmin()
   await me(admin, alice).expect(401)
   await me(regular, operator).expect(401)
-  await request(regular).get('/api/meals/recent').set('Cookie', operator).expect(401)
-  await request(regular)
-    .post('/api/meals')
-    .set('Origin', ORIGIN)
-    .set('Cookie', operator)
-    .send(MEAL)
-    .expect(401)
-  await request(regular)
+  for (const [origin, other, cookie, username] of [
+    [regular, admin, alice, 'alice'],
+    [admin, regular, operator, 'operator'],
+  ]) {
+    const path = auth(origin)
+    const credentials = { username, password: PASSWORD }
+    await client(other)
+      .get(path + '/me')
+      .set('Cookie', cookie)
+      .expect(404)
+    await client(other)
+      .post(path + '/login')
+      .send(credentials)
+      .expect(404)
+    await client(origin)
+      .post(path + '/login')
+      .set('Origin', other)
+      .send(credentials)
+      .expect(403)
+    await client(origin)
+      .post(path + '/login')
+      .send('invalid')
+      .expect(403)
+    await client(origin)
+      .get(path + '/me')
+      .set('Host', 'unknown.invalid')
+      .set('X-Forwarded-Host', new URL(origin).host)
+      .set('Cookie', cookie)
+      .expect(404)
+    await me(origin, cookie).expect('Cache-Control', 'no-store').expect(200)
+  }
+  await client(regular).get('/api/meals/recent').set('Cookie', operator).expect(401)
+  await client(regular).post('/api/meals').set('Cookie', operator).send(MEAL).expect(401)
+  await client(regular)
     .put('/api/settings')
-    .set('Origin', ORIGIN)
     .set('Cookie', alice)
     .send({ accountType: 'admin', locale: 'en-GB' })
     .expect(400)
@@ -207,7 +265,10 @@ test('preserves the browser origin for login through the development proxy', asy
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
   await setPassword(db, 'create', 'alice', PASSWORD)
-  const backend = createApp(db, '').listen(0, '127.0.0.1')
+  const backend = createApp(db, 'http://localhost:5173', 'http://admin.localhost:5173').listen(
+    0,
+    '127.0.0.1',
+  )
   t.after(() => backend.close())
   await new Promise(resolve => backend.once('listening', resolve))
   const address = backend.address()
@@ -243,14 +304,14 @@ test('returns the latest 20 complete meals for the session and saves independent
   const app = createApp(db, ORIGIN)
   const login = async (username: string) => {
     await setPassword(db, 'create', username, PASSWORD)
-    const agent = request.agent(app).set('Origin', ORIGIN)
+    const agent = journalRequest(app).set('Origin', ORIGIN)
     await agent.post('/api/auth/login').send({ username, password: PASSWORD }).expect(200)
     return agent
   }
   const alice = await login('alice')
   const bob = await login('bob')
   const recent = '/api/meals/recent'
-  await request(app).get(recent).expect(401)
+  await journalRequest(app).get(recent).expect(401)
   await alice.get(recent).expect(200, [])
   const fetch = t.mock.method(globalThis, 'fetch', async () => {
     throw new Error('Unexpected external request')
@@ -319,8 +380,8 @@ test('keeps saved recipes private and logs independent portions only with a vali
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
   const app = createApp(db, ORIGIN)
-  const alice = request.agent(app).set('Origin', ORIGIN)
-  const bob = request.agent(app).set('Origin', ORIGIN)
+  const alice = journalRequest(app).set('Origin', ORIGIN)
+  const bob = journalRequest(app).set('Origin', ORIGIN)
   for (const [username, agent] of [
     ['alice', alice],
     ['bob', bob],
@@ -336,7 +397,7 @@ test('keeps saved recipes private and logs independent portions only with a vali
     ingredients: [{ ...MEAL, weight: 1400, calories: 1920, isPer100: false }],
   }
   const log = { date: '2026-12-21', time: '12:00', unit: 'g', amount: 350, revision: 1 }
-  await request(app).get(library).expect(401)
+  await journalRequest(app).get(library).expect(401)
   await alice
     .post(library)
     .send({ ...recipe, weight: 0 })
@@ -395,7 +456,7 @@ test('saves and logs a serving atomically and replays a lost response only for i
   const app = createApp(db, ORIGIN)
   const login = async (username: string) => {
     await setPassword(db, 'create', username, PASSWORD)
-    const agent = request.agent(app).set('Origin', ORIGIN)
+    const agent = journalRequest(app).set('Origin', ORIGIN)
     await agent.post('/api/auth/login').send({ username, password: PASSWORD }).expect(200)
     return agent
   }

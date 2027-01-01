@@ -19,11 +19,11 @@ const fixture = async (t: TestContext, key = 'fake') => {
     if (url !== PAGE) throw Error('importFailed')
     return { name: 'Min gröt', servings: 2, ingredients: ['2 dl mjölk', '1/2 kg havregryn'] }
   })
-  const app = createApp(db, ORIGIN, aiRoutes(db, key, page))
+  const app = createApp(db, ORIGIN, undefined, aiRoutes(db, key, page))
   const login = async (username: string) => {
     const password = 'local test fixture'
     await setPassword(db, 'create', username, password)
-    const agent = request.agent(app).set('Origin', ORIGIN)
+    const agent = request.agent(app).set('Host', 'localhost:3000').set('Origin', ORIGIN)
     await agent.post('/api/auth/login').send({ username, password }).expect(200)
     return agent
   }
