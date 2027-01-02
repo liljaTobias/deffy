@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { totals } from '../shared/meals'
 import { CREDENTIALS, DATE, MEAL_INPUT, SETTINGS } from '../shared/model'
-import { verifyCredentials } from './accounts'
+import { hashPassword, manageUser, verifyCredentials } from './accounts'
 import { aiRoutes } from './ai'
 import { GOALS, ITEMS, MEALS, SESSIONS, USAGE, USERS } from './db'
 import { libraryRoutes } from './library'
@@ -21,13 +21,17 @@ const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 
 const adminOverview = (db: Store) => {
   try {
-    const usernames = db
-      .select({ username: USERS.username })
+    const accounts = db
+      .select({
+        username: USERS.username,
+        isDisabled: USERS.isDisabled,
+        createdAt: USERS.createdAt,
+        lastSignInAt: USERS.lastSignInAt,
+      })
       .from(USERS)
       .where(eq(USERS.accountType, 'regular'))
       .orderBy(USERS.username)
       .all()
-      .map(row => row.username)
     const usage = db
       .select({
         inputTokens: sql<number>`total(${USAGE.inputTokens})`,
@@ -39,7 +43,7 @@ const adminOverview = (db: Store) => {
     return {
       application: 'ok',
       database: 'ok',
-      users: { count: usernames.length, usernames },
+      users: { count: accounts.length, accounts },
       usage,
     } satisfies AdminOverview
   } catch {
@@ -108,17 +112,37 @@ const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' |
       const input = CREDENTIALS.safeParse(req.body)
       const user =
         input.success && (await verifyCredentials(db, input.data.username, input.data.password))
-      if (!user || user.accountType !== accountType) {
+      if (!user || user.isDisabled || user.accountType !== accountType) {
         return res.status(401).json({ code: 'invalidLogin' })
+      }
+      let passwordHash: string | undefined
+      if (user.mustChangePassword) {
+        if (req.body.newPassword === undefined) {
+          return res.status(403).json({ code: 'passwordChangeRequired' })
+        }
+        const next = CREDENTIALS.shape.password.safeParse(req.body.newPassword)
+        if (!next.success || next.data === req.body.password) {
+          return res.status(400).json({ code: 'invalidPassword' })
+        }
+        passwordHash = await hashPassword(next.data)
       }
       const token = randomBytes(32).toString('hex')
       const wasCreated = db.transaction(
         tx => {
-          // A CLI reset may have happened while Argon2 was verifying the password.
-          const current = tx.select().from(USERS).where(eq(USERS.id, user.id)).get()
-          if (current?.passwordHash !== user.passwordHash || current.accountType !== accountType) {
-            return false
-          }
+          // Account access may have changed while Argon2 was running.
+          const updated = tx
+            .update(USERS)
+            .set({ lastSignInAt: Date.now(), passwordHash, mustChangePassword: false })
+            .where(
+              and(
+                eq(USERS.id, user.id),
+                eq(USERS.passwordHash, user.passwordHash),
+                eq(USERS.accountType, accountType),
+                eq(USERS.isDisabled, false),
+              ),
+            )
+            .run()
+          if (!updated.changes) return false
           tx.delete(SESSIONS).where(lte(SESSIONS.expires, Date.now())).run()
           tx.insert(SESSIONS)
             .values({
@@ -161,6 +185,7 @@ const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' |
           eq(SESSIONS.tokenHash, digest(req.cookies.session || '')),
           gt(SESSIONS.expires, Date.now()),
           eq(USERS.accountType, accountType),
+          eq(USERS.isDisabled, false),
         ),
       )
       .get()
@@ -173,6 +198,12 @@ const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' |
     api.get('/settings', (_, res) => res.json(account(res.locals.user)))
   } else {
     api.get('/overview', (_, res) => res.json(adminOverview(db)))
+    api.post('/users', async (req, res) => {
+      const result = await manageUser(db, req.body)
+      if (result === 'usernameTaken') return res.status(409).json({ code: result })
+      if (result === 'notFound') return res.status(404).json({ code: result })
+      res.json(result)
+    })
   }
   return api
 }

@@ -57,13 +57,48 @@
     "cacheHits": "Cacheträffar",
     "accounts": "Vanliga konton",
     "empty": "Inga vanliga konton än.",
-    "signedIn": "Inloggad som {{username}}"
+    "signedIn": "Inloggad som {{username}}",
+    "create": "Skapa konto",
+    "active": "Aktivt",
+    "disabled": "Inaktiverat",
+    "manage": "Hantera",
+    "createdAt": "Skapat",
+    "lastSignInAt": "Senaste inloggning",
+    "unknown": "Ingen uppgift",
+    "reset": "Återställ lösenord",
+    "disable": "Inaktivera konto",
+    "enable": "Återaktivera konto",
+    "signOut": "Logga ut på alla enheter",
+    "confirm": {
+      "reset": "Återställ lösenordet för ”{{username}}”? Användaren loggas ut på alla enheter och det gamla lösenordet slutar gälla.",
+      "disable": "Inaktivera kontot för ”{{username}}”? Användaren loggas ut på alla enheter och kan inte logga in igen. Alla uppgifter sparas.",
+      "enable": "Ska ”{{username}}” kunna logga in igen?",
+      "signOut": "Logga ut ”{{username}}” på alla enheter? Användaren kan logga in igen med sitt lösenord."
+    },
+    "success": {
+      "create": "Kontot för ”{{username}}” har skapats.",
+      "reset": "Lösenordet för ”{{username}}” har återställts.",
+      "disable": "Kontot för ”{{username}}” har inaktiverats.",
+      "enable": "Kontot för ”{{username}}” har återaktiverats.",
+      "signOut": "”{{username}}” har loggats ut på alla enheter."
+    },
+    "usernameTaken": "Användarnamnet är upptaget. Välj ett annat.",
+    "temporaryPassword": "Tillfälligt lösenord",
+    "passwordHint": "Kopiera lösenordet nu och dela det privat. Det visas bara en gång. Användaren måste byta lösenord vid inloggning.",
+    "copy": "Kopiera lösenord",
+    "copied": "Lösenordet har kopierats",
+    "copyFailed": "Det gick inte att kopiera. Markera lösenordet och kopiera det manuellt.",
+    "done": "Klar"
   },
   "auth": {
     "username": "Användarnamn",
     "password": "Lösenord",
     "login": "Logga in",
-    "logout": "Logga ut"
+    "logout": "Logga ut",
+    "changeHint": "Välj ett nytt lösenord för ”{{username}}” för att logga in.",
+    "newPassword": "Nytt lösenord",
+    "passwordRules": "Använd 12–256 tecken. Välj ett annat lösenord än det tillfälliga.",
+    "savePassword": "Spara och logga in"
   },
   "install": {
     "title": "Installera Deffy",
@@ -75,7 +110,8 @@
     "invalidLogin": "Fel användarnamn eller lösenord.",
     "rateLimit": "För många försök. Vänta 15 minuter och försök igen.",
     "failed": "Något gick fel. Försök igen.",
-    "positive": "Ange ett värde över noll eller lämna fältet tomt."
+    "positive": "Ange ett värde över noll eller lämna fältet tomt.",
+    "invalidPassword": "Välj ett annat lösenord med 12–256 tecken."
   },
   "ai": {
     "unavailable": "Det går inte att göra uppskattningar med Gemini. Kontakta serveradministratören.",

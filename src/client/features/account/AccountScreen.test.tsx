@@ -123,3 +123,48 @@ test('starts in Swedish, restores the login language and applies the account lan
   screen.getByText(meal.name)
   assert.equal(sessionChecks, 2)
 })
+
+test('requires a new password before showing the journal and allows retrying a rejected password', async t => {
+  window.localStorage.clear()
+  initI18n()
+  const attempts: unknown[] = []
+  const responses = [
+    Response.json({ code: 'signedOut' }, { status: 401 }),
+    Response.json({ code: 'passwordChangeRequired' }, { status: 403 }),
+    Response.json({ code: 'invalidPassword' }, { status: 400 }),
+    Response.json({
+      username: 'alice',
+      locale: 'en-GB',
+      goals: { calories: null, protein: null, carbs: null, fat: null },
+    }),
+    Response.json([]),
+  ]
+  t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
+    if (path === '/api/auth/login') attempts.push(JSON.parse(String(request.body)))
+    return responses.shift()
+  })
+  render(
+    <InstallAppProvider>
+      <AccountScreen />
+    </InstallAppProvider>,
+  )
+  const login = screen.getByRole('button', { name: sv.auth.login })
+  await waitFor(() => assert.ok(!login.hasAttribute('disabled')))
+  enter(screen.getByLabelText(sv.auth.username), 'alice')
+  enter(screen.getByLabelText(sv.auth.password), 'temporary password')
+  click(sv.auth.login)
+  enter(await screen.findByLabelText(sv.auth.newPassword), 'temporary password')
+  assert.equal(screen.queryByText(sv.log.title), null)
+  click(sv.auth.savePassword)
+  await screen.findByText(sv.error.invalidPassword)
+  enter(screen.getByRole('combobox'), 'en-GB')
+  await screen.findByText(en.error.invalidPassword)
+  enter(screen.getByLabelText(en.auth.newPassword), 'replacement password')
+  click(en.auth.savePassword)
+  await screen.findByText(en.log.title)
+  assert.deepEqual(attempts.at(-1), {
+    username: 'alice',
+    password: 'temporary password',
+    newPassword: 'replacement password',
+  })
+})

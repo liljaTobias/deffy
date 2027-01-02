@@ -15,6 +15,10 @@ export const USERS = sqliteTable('users', {
   accountType: text({ enum: ['regular', 'admin'] })
     .notNull()
     .default('regular'),
+  isDisabled: integer({ mode: 'boolean' }).notNull().default(false),
+  mustChangePassword: integer({ mode: 'boolean' }).notNull().default(false),
+  createdAt: integer(),
+  lastSignInAt: integer(),
   locale: text().notNull().default('sv-SE'),
 })
 export const GOALS = sqliteTable('nutrition_goals', {
@@ -90,7 +94,7 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
   sqlite
     .transaction(() => {
       const version = Number(sqlite.pragma('user_version', { simple: true }))
-      if (version < 0 || version > 7) throw Error('Unsupported database version')
+      if (version < 0 || version > 8) throw Error('Unsupported database version')
       if (version === 0) {
         sqlite.exec(`
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -154,6 +158,15 @@ export const openDatabase = (path = process.env.DB_PATH || 'data/deffy.sqlite') 
         sqlite.exec(`
       ALTER TABLE users ADD COLUMN accountType TEXT NOT NULL DEFAULT 'regular' CHECK (accountType IN ('regular', 'admin'));
       PRAGMA user_version = 7;
+    `)
+      }
+      if (version < 8) {
+        sqlite.exec(`
+      ALTER TABLE users ADD COLUMN isDisabled INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN mustChangePassword INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN createdAt INTEGER;
+      ALTER TABLE users ADD COLUMN lastSignInAt INTEGER;
+      PRAGMA user_version = 8;
     `)
       }
     })

@@ -121,12 +121,26 @@ test('isolates accounts, persists meals and sessions, and revokes sessions on pa
     `DROP TABLE ingredients; DROP TABLE ai_usage; DROP INDEX meal_request;
      ALTER TABLE meals DROP COLUMN requestId; ALTER TABLE meals DROP COLUMN requestHash;
      DROP TABLE library; ALTER TABLE meals DROP COLUMN source;
+     ALTER TABLE users DROP COLUMN isDisabled; ALTER TABLE users DROP COLUMN mustChangePassword;
+     ALTER TABLE users DROP COLUMN createdAt; ALTER TABLE users DROP COLUMN lastSignInAt;
      ALTER TABLE users DROP COLUMN accountType; PRAGMA user_version = 3`,
   )
   db.$client.close()
   db = openDatabase(path)
   app = createApp(db, ORIGIN)
-  assert.equal(db.$client.pragma('user_version', { simple: true }), 7)
+  assert.equal(db.$client.pragma('user_version', { simple: true }), 8)
+  assert.deepEqual(
+    db
+      .select({
+        isDisabled: USERS.isDisabled,
+        mustChangePassword: USERS.mustChangePassword,
+        createdAt: USERS.createdAt,
+        lastSignInAt: USERS.lastSignInAt,
+      })
+      .from(USERS)
+      .get(),
+    { isDisabled: false, mustChangePassword: false, createdAt: null, lastSignInAt: null },
+  )
   await list(alice).expect(
     200,
     [2, 3].map(id => ({ ...MEAL, id, source: null })),
@@ -156,7 +170,7 @@ test('requires a separate configured admin host and matches the public port', as
   await journalRequest(app).get('/api/health').expect(200)
 })
 
-test('reports only regular usernames, health and lifetime usage to admins', async t => {
+test('reports only regular account metadata, health and lifetime usage to admins', async t => {
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
   await setPassword(db, 'create-admin', 'operator', PASSWORD)
@@ -174,7 +188,7 @@ test('reports only regular usernames, health and lifetime usage to admins', asyn
     .expect('Cache-Control', 'no-store')
     .expect(200, {
       ...health,
-      users: { count: 0, usernames: [] },
+      users: { count: 0, accounts: [] },
       usage: { inputTokens: 0, outputTokens: 0, cacheHits: 0 },
     })
   db.insert(USERS)
@@ -195,7 +209,15 @@ test('reports only regular usernames, health and lifetime usage to admins', asyn
     .run()
   await overview().expect(200, {
     ...health,
-    users: { count: 2, usernames: ['alice', 'bob'] },
+    users: {
+      count: 2,
+      accounts: ['alice', 'bob'].map(username => ({
+        username,
+        isDisabled: false,
+        createdAt: null,
+        lastSignInAt: null,
+      })),
+    },
     usage: { inputTokens: 42, outputTokens: 12, cacheHits: 9 },
   })
   db.$client.exec('DROP TABLE ai_usage')
@@ -205,6 +227,86 @@ test('reports only regular usernames, health and lifetime usage to admins', asyn
     users: null,
     usage: null,
   })
+})
+
+test('limits management to regular users and requires a one-time password change before granting access', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  await setPassword(db, 'create-admin', 'operator', PASSWORD)
+  const admin = 'http://admin.localhost:3000'
+  const app = createApp(db, ORIGIN, admin)
+  const client = () => request.agent(app).set('Host', new URL(admin).host)
+  const operator = await client()
+    .post('/api/admin/auth/login')
+    .set('Origin', admin)
+    .send({ username: 'operator', password: PASSWORD })
+    .expect(200)
+  const cookie = operator.get('Set-Cookie')![0].split(';')[0]
+  const manage = (action: string, username = 'alice') =>
+    client()
+      .post('/api/admin/users')
+      .set('Origin', admin)
+      .set('Cookie', cookie)
+      .send({ username, action })
+      .expect('Cache-Control', 'no-store')
+  const overview = async () =>
+    (await client().get('/api/admin/overview').set('Cookie', cookie).expect(200)).body.users
+      .accounts[0]
+  const login = (password: string, newPassword?: string) =>
+    journalRequest(app)
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ username: 'alice', password, newPassword })
+  const me = (session: string) => journalRequest(app).get('/api/auth/me').set('Cookie', session)
+  await client()
+    .post('/api/admin/users')
+    .set('Origin', admin)
+    .send({ action: 'create', username: 'alice' })
+    .expect(401)
+  await manage('create-admin').expect(400)
+  await manage('create', '  ').expect(400)
+  await manage('create', 'alice\0hidden').expect(400)
+  await manage('create', 'operator').expect(409, { code: 'usernameTaken' })
+  for (const action of ['disable', 'enable', 'reset', 'signOut']) {
+    await manage(action, 'operator').expect(404)
+  }
+  const created = await manage('create', ' alice ').expect(200)
+  const temporary = created.body.temporaryPassword
+  assert.match(temporary, /^[A-Za-z0-9_-]{24}$/)
+  await manage('create').expect(409, { code: 'usernameTaken' })
+  const challenge = await login(temporary).expect(403, { code: 'passwordChangeRequired' })
+  assert.equal(challenge.get('Set-Cookie'), undefined)
+  const account = await overview()
+  assert.ok(account.createdAt > 0)
+  assert.equal(account.lastSignInAt, null)
+  await login(temporary, 'short').expect(400, { code: 'invalidPassword' })
+  await login(temporary, temporary).expect(400, { code: 'invalidPassword' })
+  const attempts = await Promise.all([login(temporary, PASSWORD), login(temporary, PASSWORD)])
+  assert.deepEqual(attempts.map(result => result.status).sort(), [200, 401])
+  const first = attempts
+    .find(result => result.status === 200)!
+    .get('Set-Cookie')![0]
+    .split(';')[0]
+  await me(first).expect(200)
+  assert.ok((await overview()).lastSignInAt >= account.createdAt)
+  const signIn = async () => (await login(PASSWORD).expect(200)).get('Set-Cookie')![0].split(';')[0]
+  const second = await signIn()
+  await manage('signOut').expect(200, {})
+  await me(first).expect(401)
+  await me(second).expect(401)
+  const third = await signIn()
+  await manage('disable').expect(200, {})
+  assert.equal((await overview()).isDisabled, true)
+  await login(PASSWORD).expect(401)
+  await manage('enable').expect(200, {})
+  await me(third).expect(401)
+  const fourth = await signIn()
+  const reset = await manage('reset').expect(200)
+  await me(fourth).expect(401)
+  await login(PASSWORD).expect(401)
+  await login(reset.body.temporaryPassword).expect(403, { code: 'passwordChangeRequired' })
+  await setPassword(db, 'reset', 'alice', PASSWORD)
+  await login(PASSWORD).expect(200)
 })
 
 test('serves only the browser favicons from public artwork on the admin host', async t => {

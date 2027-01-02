@@ -4,14 +4,17 @@ import { test } from 'node:test'
 import { initI18n } from '@/i18n'
 import en from '@/locales/en-GB.json'
 import sv from '@/locales/sv-SE.json'
-import { click, enter, render, screen } from '@/testDom'
+import { click, enter, render, screen, within } from '@/testDom'
 
 import { AdminScreen } from './AdminScreen'
 
 const OVERVIEW = {
   application: 'ok',
   database: 'ok',
-  users: { count: 1, usernames: ['reader'] },
+  users: {
+    count: 1,
+    accounts: [{ username: 'reader', isDisabled: false, createdAt: null, lastSignInAt: null }],
+  },
   usage: { inputTokens: 12345, outputTokens: 234, cacheHits: 17 },
 }
 
@@ -74,7 +77,7 @@ test('distinguishes errors and unavailable data from an empty overview in both l
     Response.json({ application: 'ok', database: 'unavailable', users: null, usage: null }),
     Response.json({
       ...OVERVIEW,
-      users: { count: 0, usernames: [] },
+      users: { count: 0, accounts: [] },
       usage: { inputTokens: 0, outputTokens: 0, cacheHits: 0 },
     }),
   ]
@@ -129,4 +132,76 @@ test('retries session restoration after a temporary failure', async t => {
   assert.equal((await screen.findByRole('alert')).textContent, sv.error.failed)
   click(sv.log.retry)
   await screen.findByText('reader')
+})
+
+test('recovers from a duplicate username and dismisses the temporary password after creation', async t => {
+  window.localStorage.setItem('locale', 'en-GB')
+  initI18n()
+  const responses = [
+    Response.json({ username: 'operator' }),
+    Response.json({ ...OVERVIEW, users: { count: 0, accounts: [] } }),
+    Response.json({ code: 'usernameTaken' }, { status: 409 }),
+    Response.json({ temporaryPassword: 'temporary password' }),
+    Response.json(OVERVIEW),
+  ]
+  const actions: unknown[] = []
+  t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
+    if (path === '/api/admin/users') actions.push(JSON.parse(String(request.body)))
+    return responses.shift()
+  })
+  render(<AdminScreen />)
+  await screen.findByText(en.admin.empty)
+  click(en.admin.create)
+  const sheet = within(screen.getByRole('dialog'))
+  enter(sheet.getByLabelText(en.auth.username), 'taken')
+  sheet.getByRole('button', { name: en.admin.create }).click()
+  assert.equal((await sheet.findByRole('alert')).textContent, en.admin.usernameTaken)
+  enter(sheet.getByLabelText(en.auth.username), ' reader ')
+  sheet.getByRole('button', { name: en.admin.create }).click()
+  await sheet.findByDisplayValue('temporary password')
+  click(en.admin.copy)
+  await sheet.findByText(en.admin.copyFailed)
+  click(en.admin.done)
+  await screen.findByText('reader')
+  assert.equal(screen.queryByDisplayValue('temporary password'), null)
+  assert.deepEqual(actions, [
+    { action: 'create', username: 'taken' },
+    { action: 'create', username: 'reader' },
+  ])
+})
+
+test('confirms changes for the selected account and reloads its status after disabling it', async t => {
+  window.localStorage.clear()
+  initI18n()
+  const responses = [
+    Response.json({ username: 'operator' }),
+    Response.json(OVERVIEW),
+    Response.json({}),
+    Response.json({
+      ...OVERVIEW,
+      users: { count: 1, accounts: [{ ...OVERVIEW.users.accounts[0], isDisabled: true }] },
+    }),
+  ]
+  let action: unknown
+  t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
+    if (path === '/api/admin/users') action = JSON.parse(String(request.body))
+    return responses.shift()
+  })
+  let isConfirmed = false
+  t.mock.method(window, 'confirm', () => isConfirmed)
+  render(<AdminScreen />)
+  await screen.findByText(sv.admin.active)
+  click('Hantera reader')
+  assert.equal(screen.getAllByText(sv.admin.unknown).length, 2)
+  click(sv.admin.reset)
+  assert.equal(action, undefined)
+  isConfirmed = true
+  click(sv.admin.disable)
+  await screen.findByText(sv.admin.done)
+  assert.deepEqual(action, { action: 'disable', username: 'reader' })
+  click(sv.admin.done)
+  await screen.findByText(sv.admin.disabled)
+  click('Hantera reader')
+  screen.getByRole('button', { name: sv.admin.enable })
+  assert.equal(screen.queryByRole('button', { name: sv.admin.signOut }), null)
 })

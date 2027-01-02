@@ -57,13 +57,48 @@
     "cacheHits": "Cache hits",
     "accounts": "Regular accounts",
     "empty": "No regular accounts yet.",
-    "signedIn": "Signed in as {{username}}"
+    "signedIn": "Signed in as {{username}}",
+    "create": "Create account",
+    "active": "Active",
+    "disabled": "Disabled",
+    "manage": "Manage",
+    "createdAt": "Created",
+    "lastSignInAt": "Last sign-in",
+    "unknown": "Not recorded",
+    "reset": "Reset password",
+    "disable": "Disable account",
+    "enable": "Reactivate account",
+    "signOut": "Sign out on all devices",
+    "confirm": {
+      "reset": "Reset the password for “{{username}}”? This signs them out on all devices and replaces their password.",
+      "disable": "Disable “{{username}}”? This signs them out on all devices and blocks sign-in. Their data stays intact.",
+      "enable": "Allow “{{username}}” to sign in again?",
+      "signOut": "Sign “{{username}}” out on all devices? They can sign in again with their password."
+    },
+    "success": {
+      "create": "Account created for “{{username}}”.",
+      "reset": "Password reset for “{{username}}”.",
+      "disable": "Account disabled for “{{username}}”.",
+      "enable": "Account reactivated for “{{username}}”.",
+      "signOut": "Signed “{{username}}” out on all devices."
+    },
+    "usernameTaken": "That username is taken. Choose another.",
+    "temporaryPassword": "Temporary password",
+    "passwordHint": "Copy this password now and share it privately. It won’t appear again. The user must change it at sign-in.",
+    "copy": "Copy password",
+    "copied": "Password copied",
+    "copyFailed": "Could not copy. Select the password and copy it manually.",
+    "done": "Done"
   },
   "auth": {
     "username": "Username",
     "password": "Password",
     "login": "Sign in",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "changeHint": "Choose a new password for “{{username}}” to finish signing in.",
+    "newPassword": "New password",
+    "passwordRules": "Use 12–256 characters and a different password from the temporary one.",
+    "savePassword": "Save and sign in"
   },
   "install": {
     "title": "Install Deffy",
@@ -75,7 +110,8 @@
     "invalidLogin": "Incorrect username or password.",
     "rateLimit": "Too many attempts. Try again in 15 minutes.",
     "failed": "Something went wrong. Please try again.",
-    "positive": "Enter a value above zero or leave the field blank."
+    "positive": "Enter a value above zero or leave the field blank.",
+    "invalidPassword": "Choose a different password with 12–256 characters."
   },
   "ai": {
     "unavailable": "Gemini estimates are unavailable. Contact the server administrator.",
