@@ -13,6 +13,11 @@ export const useAccount = () => {
   const [account, setAccount] = useState<Account>()
   const [isBusy, setBusy] = useState(true)
   const [error, setError] = useState<LoginError>()
+  const [temporary, setTemporary] = useState<{ username: string; password: string }>()
+  const handleBack = () => {
+    setTemporary(undefined)
+    setError(undefined)
+  }
   const handleSignOut = () => setAccount(undefined)
 
   useEffect(() => {
@@ -35,19 +40,39 @@ export const useAccount = () => {
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const credentials = Object.fromEntries(new FormData(event.currentTarget))
+    const data = new FormData(event.currentTarget)
+    const credentials = temporary
+      ? { ...temporary, newPassword: String(data.get('newPassword')) }
+      : { username: String(data.get('username')), password: String(data.get('password')) }
     setBusy(true)
     setError(undefined)
     try {
       const user = await api<Account>('/auth/login', 'POST', credentials)
       await i18n.changeLanguage(user.locale)
+      setTemporary(undefined)
       setAccount(user)
     } catch (error) {
-      setError(loginError(error))
+      if (error instanceof Error && error.message === 'passwordChangeRequired') {
+        setTemporary({ username: credentials.username, password: credentials.password })
+      } else {
+        const code = loginError(error)
+        if (code === 'invalidLogin') {
+          setTemporary(undefined)
+        }
+        setError(code)
+      }
     } finally {
       setBusy(false)
     }
   }
 
-  return { account, isBusy, error, handleLogin, handleSignOut }
+  return {
+    account,
+    isBusy,
+    error,
+    handleLogin,
+    handleSignOut,
+    temporaryUsername: temporary?.username,
+    handleBack,
+  }
 }

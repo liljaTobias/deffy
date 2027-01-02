@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { api } from '@/api'
 
-import type { AdminOverview } from '../../../shared/admin'
+import { UserSheet } from './UserSheet'
+
+import type { AdminOverview, AdminUser } from '../../../shared/admin'
 
 const ROWS =
   'mt-3 grid grid-cols-[1fr_auto] gap-3 border-t border-line pt-3 text-right [&_dd]:font-[650] [&_dt]:text-left'
@@ -11,6 +13,8 @@ const ROWS =
 export const Overview = () => {
   const { t, i18n } = useTranslation()
   const [overview, setOverview] = useState<AdminOverview | 'failed'>()
+
+  const [selection, setSelection] = useState<AdminUser | 'create'>()
 
   useEffect(() => {
     if (overview) return
@@ -81,12 +85,41 @@ export const Overview = () => {
         {users?.count === 0 && <p>{t('admin.empty')}</p>}
         {users && users.count > 0 && (
           <ul className="divide-y divide-line">
-            {users.usernames.map(username => (
-              <li className="py-3 first:pt-0" key={username}>
-                {username}
+            {users.accounts.map(user => (
+              <li
+                className="flex items-center justify-between gap-3 py-3 first:pt-0"
+                key={user.username}
+              >
+                <div>
+                  <b className="whitespace-pre-wrap">{user.username}</b>
+                  <p>{t(user.isDisabled ? 'admin.disabled' : 'admin.active')}</p>
+                </div>
+                <button
+                  className="secondary shrink-0"
+                  aria-label={t('admin.manage') + ' ' + user.username}
+                  onClick={() => setSelection(user)}
+                >
+                  {t('admin.manage')}
+                </button>
               </li>
             ))}
           </ul>
+        )}
+        {users && (
+          <button className="save mt-3 px-5" onClick={() => setSelection('create')}>
+            {t('admin.create')}
+          </button>
+        )}
+        {selection && (
+          <UserSheet
+            selection={selection}
+            onClose={hasChanged => {
+              setSelection(undefined)
+              if (hasChanged) {
+                setOverview(undefined)
+              }
+            }}
+          />
         )}
       </section>
     </div>

@@ -36,7 +36,7 @@ The SQLite table `ai_usage` records provider requests by `kind` with reported `i
 
 ## Docker
 
-Before upgrading an existing deployment to database version 7, [back up the database](#database-backups). The migration keeps existing accounts as regular users. Older releases require restoring the pre-upgrade backup, which discards later changes.
+Before upgrading an existing deployment to database version 8, [back up the database](#database-backups). The migration preserves existing account types and journal data. Creation dates and last sign-ins from before version 8 are unavailable. Older releases require restoring the pre-upgrade backup, which discards later changes.
 
 ```sh
 docker compose up -d --build
@@ -58,6 +58,14 @@ docker compose exec app npm run user:reset-password -- tobias
 ```
 
 For local development omit `docker compose exec app`.
+
+## Managing regular accounts
+
+Sign in on the admin host to create a regular account or manage an existing one. The account list shows access status. Open an account to see its creation date and last successful sign-in. Admin accounts remain separate and can only be managed from the command line.
+
+Creating an account or resetting its password displays a temporary password once. Copy it before closing and share it privately with the user. If it is lost, reset the password again. The user must choose a different password of 12–256 characters on the journal sign-in page before opening the journal.
+
+Resetting a password, disabling an account or signing it out ends all its sessions. Disabling also blocks new sign-ins and keeps the journal intact. Reactivating allows a fresh sign-in.
 
 ## Serving over HTTPS
 
