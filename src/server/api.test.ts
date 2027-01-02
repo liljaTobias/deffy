@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -205,6 +205,28 @@ test('reports only regular usernames, health and lifetime usage to admins', asyn
     users: null,
     usage: null,
   })
+})
+
+test('serves only the browser favicons from public artwork on the admin host', async t => {
+  const cwd = process.cwd()
+  const dir = mkdtempSync(join(tmpdir(), 'deffy-'))
+  t.after(() => {
+    process.chdir(cwd)
+    rmSync(dir, { recursive: true })
+  })
+  cpSync('public', join(dir, 'dist'), { recursive: true })
+  process.chdir(dir)
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  const app = createApp(db, ORIGIN, 'https://admin.deffy.ing')
+  const admin = request.agent(app).set('Host', 'admin.deffy.ing')
+  for (const icon of ['/favicon.ico', '/favicon.svg', '/favicon-32x32.png']) {
+    await admin
+      .get(icon)
+      .expect(200)
+      .expect('Content-Type', /^image\//)
+  }
+  await admin.get('/og-image.png').expect(404)
 })
 
 test('isolates regular and admin credentials, requests and session revocation', async t => {
