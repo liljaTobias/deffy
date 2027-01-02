@@ -1,5 +1,5 @@
 import cookieParser from 'cookie-parser'
-import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { createHash, randomBytes } from 'node:crypto'
@@ -8,15 +8,49 @@ import { totals } from '../shared/meals'
 import { CREDENTIALS, DATE, MEAL_INPUT, SETTINGS } from '../shared/model'
 import { verifyCredentials } from './accounts'
 import { aiRoutes } from './ai'
-import { GOALS, ITEMS, MEALS, SESSIONS, USERS } from './db'
+import { GOALS, ITEMS, MEALS, SESSIONS, USAGE, USERS } from './db'
 import { libraryRoutes } from './library'
 
+import type { AdminOverview } from '../shared/admin'
 import type { Food, Meal } from '../shared/model'
 import type { Store } from './db'
 import type { ErrorRequestHandler } from 'express'
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
+
+const adminOverview = (db: Store) => {
+  try {
+    const usernames = db
+      .select({ username: USERS.username })
+      .from(USERS)
+      .where(eq(USERS.accountType, 'regular'))
+      .orderBy(USERS.username)
+      .all()
+      .map(row => row.username)
+    const usage = db
+      .select({
+        inputTokens: sql<number>`total(${USAGE.inputTokens})`,
+        outputTokens: sql<number>`total(${USAGE.outputTokens})`,
+        cacheHits: sql<number>`total(${USAGE.hits})`,
+      })
+      .from(USAGE)
+      .get()!
+    return {
+      application: 'ok',
+      database: 'ok',
+      users: { count: usernames.length, usernames },
+      usage,
+    } satisfies AdminOverview
+  } catch {
+    return {
+      application: 'ok',
+      database: 'unavailable',
+      users: null,
+      usage: null,
+    } satisfies AdminOverview
+  }
+}
 
 const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' | 'admin') => {
   const account = ({ id, username, locale }: { id: number; username: string; locale: string }) => {
@@ -137,6 +171,8 @@ const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' |
   api.get('/auth/me', (_, res) => res.json(account(res.locals.user)))
   if (accountType === 'regular') {
     api.get('/settings', (_, res) => res.json(account(res.locals.user)))
+  } else {
+    api.get('/overview', (_, res) => res.json(adminOverview(db)))
   }
   return api
 }

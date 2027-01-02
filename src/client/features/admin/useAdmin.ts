@@ -10,7 +10,7 @@ type Admin = { username: string }
 
 export const useAdmin = () => {
   const [admin, setAdmin] = useState<Admin>()
-  const [isLoading, setLoading] = useState(true)
+  const [session, setSession] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [isBusy, setBusy] = useState(false)
   const [error, setError] = useState<LoginError>()
 
@@ -19,13 +19,28 @@ export const useAdmin = () => {
       try {
         setAdmin(await api<Admin>('/admin/auth/me'))
       } catch (error) {
-        if (error instanceof Error && error.message === 'signedOut') return
-        setError('failed')
-      } finally {
-        setLoading(false)
+        if (!(error instanceof Error && error.message === 'signedOut')) {
+          setSession('failed')
+          return
+        }
       }
+      setSession('ready')
     }
-    void loadAdmin()
+
+    if (session === 'loading') {
+      void loadAdmin()
+    }
+  }, [session])
+
+  const handleRetry = () => setSession('loading')
+
+  useEffect(() => {
+    const handleSignOut = () => {
+      setAdmin(undefined)
+      setError(undefined)
+    }
+    window.addEventListener('signedOut', handleSignOut)
+    return () => window.removeEventListener('signedOut', handleSignOut)
   }, [])
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
@@ -48,12 +63,13 @@ export const useAdmin = () => {
     try {
       await api('/admin/auth/logout', 'POST', {})
       setAdmin(undefined)
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === 'signedOut') return
       setError('failed')
     } finally {
       setBusy(false)
     }
   }
 
-  return { admin, isLoading, isBusy, error, handleLogin, handleLogout }
+  return { admin, session, handleRetry, isBusy, error, handleLogin, handleLogout }
 }

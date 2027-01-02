@@ -8,6 +8,13 @@ import { click, enter, render, screen } from '@/testDom'
 
 import { AdminScreen } from './AdminScreen'
 
+const OVERVIEW = {
+  application: 'ok',
+  database: 'ok',
+  users: { count: 1, usernames: ['reader'] },
+  usage: { inputTokens: 12345, outputTokens: 234, cacheHits: 17 },
+}
+
 test('uses only admin endpoints to sign in, restore the session and sign out', async t => {
   initI18n()
   const requests: string[] = []
@@ -15,7 +22,9 @@ test('uses only admin endpoints to sign in, restore the session and sign out', a
     Response.json({ code: 'signedOut' }, { status: 401 }),
     Response.json({ code: 'invalidLogin' }, { status: 401 }),
     Response.json({ username: 'operator' }),
+    Response.json(OVERVIEW),
     Response.json({ username: 'operator' }),
+    Response.json(OVERVIEW),
     new Response(null, { status: 204 }),
   ]
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
@@ -32,17 +41,92 @@ test('uses only admin endpoints to sign in, restore the session and sign out', a
   enter(screen.getByLabelText(en.auth.password), 'correct')
   click(en.auth.login)
   await screen.findByText('Signed in as operator')
+  await screen.findByText('reader')
+  screen.getByText('1')
+  screen.getByText('12,345')
+  screen.getByText('234')
+  screen.getByText('17')
   login.unmount()
   render(<AdminScreen />)
   await screen.findByText('Signed in as operator')
+  await screen.findByText('reader')
   click(en.auth.logout)
   await screen.findByLabelText(en.auth.username)
   assert.equal(screen.queryByText('Signed in as operator'), null)
+  assert.equal(screen.queryByText('reader'), null)
   assert.deepEqual(requests, [
     'GET /api/admin/auth/me',
     'POST /api/admin/auth/login',
     'POST /api/admin/auth/login',
+    'GET /api/admin/overview',
     'GET /api/admin/auth/me',
+    'GET /api/admin/overview',
     'POST /api/admin/auth/logout',
   ])
+})
+
+test('distinguishes errors and unavailable data from an empty overview in both languages', async t => {
+  window.localStorage.clear()
+  initI18n()
+  const responses = [
+    Response.json({ username: 'operator' }),
+    Response.json({ code: 'internal' }, { status: 500 }),
+    Response.json({ application: 'ok', database: 'unavailable', users: null, usage: null }),
+    Response.json({
+      ...OVERVIEW,
+      users: { count: 0, usernames: [] },
+      usage: { inputTokens: 0, outputTokens: 0, cacheHits: 0 },
+    }),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  render(<AdminScreen />)
+  assert.equal(screen.getByRole('status').textContent, sv.admin.loading)
+  assert.equal((await screen.findByRole('alert')).textContent, sv.admin.failed)
+  enter(screen.getByRole('combobox'), 'en-GB')
+  await screen.findByText(en.admin.failed)
+  click(en.log.retry)
+  assert.equal((await screen.findAllByText(en.admin.unavailable)).length, 3)
+  assert.equal(screen.queryByText('0'), null)
+  enter(screen.getByRole('combobox'), 'sv-SE')
+  await screen.findByText(sv.admin.ok)
+  assert.equal(screen.getAllByText(sv.admin.unavailable).length, 3)
+  click(sv.log.retry)
+  await screen.findByText(sv.admin.empty)
+  assert.equal(screen.getAllByText('0').length, 4)
+  enter(screen.getByRole('combobox'), 'en-GB')
+  await screen.findByText(en.admin.empty)
+  assert.equal(screen.queryByRole('button', { name: en.log.retry }), null)
+})
+
+test('drops the overview and returns to sign-in when a retry detects an expired session', async t => {
+  window.localStorage.clear()
+  initI18n()
+  const responses = [
+    Response.json({ username: 'operator' }),
+    Response.json({ ...OVERVIEW, usage: null }),
+    Response.json({ code: 'signedOut' }, { status: 401 }),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  render(<AdminScreen />)
+  await screen.findByText('reader')
+  click(sv.log.retry)
+  await screen.findByLabelText(sv.auth.username)
+  assert.equal(screen.queryByText('reader'), null)
+  assert.equal(screen.queryByText(sv.admin.system), null)
+  assert.equal(screen.queryByRole('alert'), null)
+})
+
+test('retries session restoration after a temporary failure', async t => {
+  window.localStorage.clear()
+  initI18n()
+  const responses = [
+    Response.json({ code: 'internal' }, { status: 500 }),
+    Response.json({ username: 'operator' }),
+    Response.json(OVERVIEW),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  render(<AdminScreen />)
+  assert.equal((await screen.findByRole('alert')).textContent, sv.error.failed)
+  click(sv.log.retry)
+  await screen.findByText('reader')
 })
