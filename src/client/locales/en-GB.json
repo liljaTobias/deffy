@@ -45,6 +45,18 @@
   },
   "admin": {
     "loading": "Loading…",
+    "failed": "Could not load the overview.",
+    "system": "System status",
+    "application": "Application",
+    "database": "Database",
+    "ok": "Available",
+    "unavailable": "Unavailable",
+    "usage": "All-time AI usage",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "cacheHits": "Cache hits",
+    "accounts": "Regular accounts",
+    "empty": "No regular accounts yet.",
     "signedIn": "Signed in as {{username}}"
   },
   "auth": {

@@ -45,6 +45,18 @@
   },
   "admin": {
     "loading": "Laddar…",
+    "failed": "Det gick inte att hämta översikten.",
+    "system": "Systemstatus",
+    "application": "App",
+    "database": "Databas",
+    "ok": "Fungerar",
+    "unavailable": "Ej tillgänglig",
+    "usage": "AI-användning totalt",
+    "inputTokens": "Indatatoken",
+    "outputTokens": "Utdatatoken",
+    "cacheHits": "Cacheträffar",
+    "accounts": "Vanliga konton",
+    "empty": "Inga vanliga konton än.",
     "signedIn": "Inloggad som {{username}}"
   },
   "auth": {

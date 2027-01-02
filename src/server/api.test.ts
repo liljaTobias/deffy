@@ -7,7 +7,7 @@ import request from 'supertest'
 
 import { setPassword } from './accounts'
 import { createApp } from './api'
-import { openDatabase } from './db'
+import { openDatabase, USAGE, USERS } from './db'
 
 const ORIGIN = 'http://localhost:3000'
 const journalRequest = (app: ReturnType<typeof createApp>) =>
@@ -156,6 +156,57 @@ test('requires a separate configured admin host and matches the public port', as
   await journalRequest(app).get('/api/health').expect(200)
 })
 
+test('reports only regular usernames, health and lifetime usage to admins', async t => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.$client.close())
+  await setPassword(db, 'create-admin', 'operator', PASSWORD)
+  const admin = 'http://admin.localhost:3000'
+  const client = request.agent(createApp(db, ORIGIN, admin)).set('Host', new URL(admin).host)
+  const login = await client
+    .post('/api/admin/auth/login')
+    .set('Origin', admin)
+    .send({ username: 'operator', password: PASSWORD })
+    .expect(200)
+  const overview = () =>
+    client.get('/api/admin/overview').set('Cookie', login.get('Set-Cookie')![0].split(';')[0])
+  const health = { application: 'ok', database: 'ok' }
+  await overview()
+    .expect('Cache-Control', 'no-store')
+    .expect(200, {
+      ...health,
+      users: { count: 0, usernames: [] },
+      usage: { inputTokens: 0, outputTokens: 0, cacheHits: 0 },
+    })
+  db.insert(USERS)
+    .values([
+      { username: 'bob', passwordHash: 'secret' },
+      { username: 'alice', passwordHash: 'secret' },
+      { username: 'second-admin', accountType: 'admin', passwordHash: 'secret' },
+    ])
+    .run()
+  db.insert(USAGE)
+    .values([
+      { kind: 'meal', inputTokens: 30, outputTokens: 7 },
+      { kind: 'interpret', inputTokens: 12 },
+      { kind: 'nutrition', outputTokens: 5 },
+      { kind: 'cache', hits: 3 },
+      { kind: 'cache', hits: 6 },
+    ])
+    .run()
+  await overview().expect(200, {
+    ...health,
+    users: { count: 2, usernames: ['alice', 'bob'] },
+    usage: { inputTokens: 42, outputTokens: 12, cacheHits: 9 },
+  })
+  db.$client.exec('DROP TABLE ai_usage')
+  await overview().expect(200, {
+    application: 'ok',
+    database: 'unavailable',
+    users: null,
+    usage: null,
+  })
+})
+
 test('isolates regular and admin credentials, requests and session revocation', async t => {
   const db = openDatabase(':memory:')
   t.after(() => db.$client.close())
@@ -200,6 +251,12 @@ test('isolates regular and admin credentials, requests and session revocation', 
     return session(response.get('Set-Cookie')![0])
   }
   const operator = await signInAdmin()
+  await client(admin).get('/api/admin/overview').expect(401, { code: 'signedOut' })
+  await client(admin)
+    .get('/api/admin/overview')
+    .set('Cookie', alice)
+    .expect(401, { code: 'signedOut' })
+  await client(regular).get('/api/admin/overview').set('Cookie', operator).expect(404)
   await me(admin, alice).expect(401)
   await me(regular, operator).expect(401)
   for (const [origin, other, cookie, username] of [
