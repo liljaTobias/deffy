@@ -12,4 +12,5 @@ export type AdminUser = {
   lastSignInAt: number | null
 }
 
-export type AdminUserAction = 'create' | 'reset' | 'disable' | 'enable' | 'signOut'
+export const ADMIN_USER_ACTIONS = ['create', 'reset', 'disable', 'enable', 'signOut'] as const
+export type AdminUserAction = (typeof ADMIN_USER_ACTIONS)[number]

@@ -115,7 +115,9 @@ export const Overview = () => {
             selection={selection}
             onClose={hasChanged => {
               setSelection(undefined)
-              if (hasChanged) setOverview(undefined)
+              if (hasChanged) {
+                setOverview(undefined)
+              }
             }}
           />
         )}

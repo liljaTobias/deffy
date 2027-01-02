@@ -140,7 +140,9 @@ test('requires a new password before showing the journal and allows retrying a r
     Response.json([]),
   ]
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
-    if (path === '/api/auth/login') attempts.push(JSON.parse(String(request.body)))
+    if (path === '/api/auth/login') {
+      attempts.push(JSON.parse(String(request.body)))
+    }
     return responses.shift()
   })
   render(

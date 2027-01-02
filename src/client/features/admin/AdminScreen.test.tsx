@@ -146,7 +146,9 @@ test('recovers from a duplicate username and dismisses the temporary password af
   ]
   const actions: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
-    if (path === '/api/admin/users') actions.push(JSON.parse(String(request.body)))
+    if (path === '/api/admin/users') {
+      actions.push(JSON.parse(String(request.body)))
+    }
     return responses.shift()
   })
   render(<AdminScreen />)
@@ -184,7 +186,9 @@ test('confirms changes for the selected account and reloads its status after dis
   ]
   let action: unknown
   t.mock.method(globalThis, 'fetch', async (path: string, request: RequestInit) => {
-    if (path === '/api/admin/users') action = JSON.parse(String(request.body))
+    if (path === '/api/admin/users') {
+      action = JSON.parse(String(request.body))
+    }
     return responses.shift()
   })
   let isConfirmed = false

@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 
+import { ADMIN_USER_ACTIONS } from '../shared/admin'
 import { CREDENTIALS } from '../shared/model'
 import { SESSIONS, USERS } from './db'
 
@@ -41,7 +42,7 @@ const generatePassword = () => randomBytes(18).toString('base64url')
 
 const USER_ACTION = z.strictObject({
   username: CREDENTIALS.shape.username.refine(name => !name.includes('\0')),
-  action: z.enum(['create', 'reset', 'disable', 'enable', 'signOut']),
+  action: z.enum(ADMIN_USER_ACTIONS),
 })
 
 export const manageUser = async (db: Store, body: unknown) => {

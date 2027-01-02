@@ -56,7 +56,9 @@ export const useAccount = () => {
         setTemporary({ username: credentials.username, password: credentials.password })
       } else {
         const code = loginError(error)
-        if (code === 'invalidLogin') setTemporary(undefined)
+        if (code === 'invalidLogin') {
+          setTemporary(undefined)
+        }
         setError(code)
       }
     } finally {

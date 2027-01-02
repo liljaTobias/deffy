@@ -14,7 +14,7 @@ type UserSheetProps = {
 export const UserSheet = ({ selection, onClose }: UserSheetProps) => {
   const { t, i18n } = useTranslation()
   const [isBusy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<'admin.usernameTaken' | 'error.failed' | 'admin.copyFailed'>()
   const [result, setResult] = useState<{
     username: string
     action: AdminUserAction

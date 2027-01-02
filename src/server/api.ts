@@ -106,6 +106,8 @@ const authenticatedApi = (db: Store, publicOrigin: URL, accountType: 'regular' |
       windowMs: 15 * 60 * 1000,
       limit: 10,
       skipSuccessfulRequests: true,
+      // Valid temporary credentials prompt a password change before a session is issued.
+      requestWasSuccessful: (_, res) => res.statusCode < 400 || res.statusCode === 403,
       message: { code: 'rateLimit' },
     }),
     async (req, res) => {
