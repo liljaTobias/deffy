@@ -327,6 +327,7 @@ export const createApp = (
   regular.get(['/index.html', /^\/[^.]*$/], (_, res) =>
     res.sendFile('index.html', { root: 'dist' }),
   )
+  consoleRoutes.get(['/favicon.ico', '/favicon.svg', '/favicon-32x32.png'], express.static('dist'))
   consoleRoutes.get(['/admin.html', /^\/[^.]*$/], (_, res) =>
     res.sendFile('admin.html', { root: 'dist' }),
   )
